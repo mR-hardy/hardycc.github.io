@@ -27,7 +27,7 @@
             align-items: center;
         }
 
-        /* 1024x768 Fixed Ratio Container */
+        /* 1024x768 Fixed Ratio Container with Responsive Adaptation */
         #game-container {
             width: 1024px;
             height: 768px;
@@ -39,20 +39,31 @@
             border-radius: 16px;
         }
 
+        /* Mobile adaptation for game container */
+        @media (max-width: 1024px) {
+            #game-container {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+                border-width: 4px;
+            }
+        }
+
         /* British Vintage Decorative Corners */
         .corner-decor {
             position: absolute;
-            width: 50px;
-            height: 50px;
+            width: 40px;
+            height: 40px;
             border: 3px solid #c5a059;
             pointer-events: none;
             z-index: 10;
         }
-        .top-left { top: 12px; left: 15px; border-right: none; border-bottom: none; }
-        .top-right { top: 12px; right: 15px; border-left: none; border-bottom: none; }
-        .bottom-left { bottom: 12px; left: 15px; border-right: none; border-top: none; }
-        .bottom-right { bottom: 12px; right: 15px; border-left: none; border-top: none; }
+        .top-left { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+        .top-right { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+        .bottom-left { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+        .bottom-right { bottom: 10px; right: 10px; border-left: none; border-top: none; }
 
+        /* Screen base layout with touch scrolling enabled */
         .screen {
             position: absolute;
             top: 0; left: 0;
@@ -60,36 +71,54 @@
             display: none;
             flex-direction: column;
             align-items: center;
-            justify-content: space-between;
-            padding: 25px 30px;
+            justify-content: flex-start;
+            gap: 10px;
+            padding: 20px 25px 50px 25px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
         }
 
         .screen.active {
             display: flex;
         }
 
+        /* Custom scrollbar for screen level scrolling */
+        .screen::-webkit-scrollbar {
+            width: 6px;
+        }
+        .screen::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+        }
+        .screen::-webkit-scrollbar-thumb {
+            background: #8c6f47;
+            border-radius: 3px;
+        }
+
         /* Titles & Buttons */
         h1 {
-            font-size: 48px;
+            font-size: 42px;
             color: #e6c687;
             text-shadow: 3px 3px 6px #000, 0 0 20px rgba(212, 175, 55, 0.4);
             letter-spacing: 3px;
             text-align: center;
+            flex-shrink: 0;
         }
 
         h2 {
-            font-size: 24px;
+            font-size: 22px;
             color: #d4af37;
             text-shadow: 2px 2px 4px #000;
             text-align: center;
+            flex-shrink: 0;
         }
 
         .btn {
             background: linear-gradient(180deg, #8b5a2b 0%, #4a2e12 100%);
             color: #fef3c7;
             border: 2px solid #c5a059;
-            padding: 10px 28px;
-            font-size: 20px;
+            padding: 10px 26px;
+            font-size: 19px;
             font-family: inherit;
             font-weight: bold;
             border-radius: 8px;
@@ -97,6 +126,7 @@
             box-shadow: 0 5px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.3);
             transition: all 0.15s ease;
             text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+            flex-shrink: 0;
         }
 
         .btn:hover {
@@ -111,46 +141,49 @@
         .btn-secondary {
             background: linear-gradient(180deg, #5a4331 0%, #2b1d12 100%);
             border-color: #8c6f47;
-            padding: 6px 16px;
-            font-size: 16px;
+            padding: 6px 14px;
+            font-size: 15px;
         }
 
         /* Watermark */
         .watermark {
             position: absolute;
-            bottom: 18px;
-            right: 25px;
-            font-size: 18px;
+            bottom: 15px;
+            right: 20px;
+            font-size: 16px;
             color: #8c7355;
             font-weight: bold;
             letter-spacing: 2px;
             pointer-events: none;
+            z-index: 5;
         }
 
         /* Character Avatar */
         .phineas-avatar {
-            width: 120px;
-            height: 120px;
+            width: 110px;
+            height: 110px;
             border-radius: 50%;
             border: 4px solid #c5a059;
             background: #2a1810;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 60px;
+            font-size: 55px;
             box-shadow: 0 6px 16px rgba(0,0,0,0.7);
+            flex-shrink: 0;
         }
 
         /* --- DUSTING & ASSEMBLY PHASE SCREEN --- */
         .dust-board-container {
             position: relative;
-            width: 720px;
-            height: 85px;
+            width: 100%;
+            max-width: 720px;
+            height: 80px;
             border-radius: 12px;
             overflow: hidden;
             border: 3px solid #8c6f47;
             box-shadow: 0 4px 15px rgba(0,0,0,0.6);
-            margin: 4px 0;
+            flex-shrink: 0;
         }
 
         .dust-board-under {
@@ -162,7 +195,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 22px;
+            font-size: 20px;
             font-weight: bold;
             letter-spacing: 2px;
         }
@@ -182,10 +215,11 @@
             background: rgba(20, 13, 8, 0.75);
             border: 2px solid #5a4331;
             border-radius: 12px;
-            padding: 10px 18px;
+            padding: 10px 16px;
             display: flex;
             flex-direction: column;
             gap: 8px;
+            flex-shrink: 0;
         }
 
         .word-pool {
@@ -195,9 +229,9 @@
             justify-content: center;
             align-content: flex-start;
             min-height: 52px;
-            max-height: 115px;
+            max-height: 120px;
             overflow-y: auto;
-            -webkit-overflow-scrolling: touch; /* Mobile / iPad smooth touch scrolling */
+            -webkit-overflow-scrolling: touch;
             touch-action: pan-y;
             background: rgba(0, 0, 0, 0.4);
             padding: 8px;
@@ -205,24 +239,19 @@
             border: 1px dashed #7a5c3e;
         }
 
-        /* Custom scrollbar for mobile/iPad visibility */
         .word-pool::-webkit-scrollbar {
-            width: 8px;
-        }
-        .word-pool::-webkit-scrollbar-track {
-            background: rgba(0,0,0,0.2);
-            border-radius: 4px;
+            width: 6px;
         }
         .word-pool::-webkit-scrollbar-thumb {
             background: #8c6f47;
-            border-radius: 4px;
+            border-radius: 3px;
         }
 
         .char-tag {
             background: #d4af37;
             color: #1a0f0a;
-            padding: 4px 12px;
-            font-size: 19px;
+            padding: 4px 11px;
+            font-size: 18px;
             font-weight: bold;
             border-radius: 6px;
             cursor: pointer;
@@ -246,29 +275,30 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 12px;
+            gap: 10px;
             background: rgba(0,0,0,0.5);
             padding: 6px 10px;
             border-radius: 8px;
-            position: relative;
+            flex-wrap: wrap;
         }
 
         .current-slots {
             display: flex;
             gap: 6px;
-            min-width: 260px;
-            min-height: 40px;
+            min-width: 220px;
+            min-height: 38px;
             border-bottom: 2px solid #c5a059;
             align-items: center;
             justify-content: center;
-            padding: 0 10px;
+            padding: 0 8px;
+            flex-wrap: wrap;
         }
 
         .slot-char {
             background: #e6c687;
             color: #2b1810;
             font-weight: bold;
-            font-size: 19px;
+            font-size: 18px;
             padding: 2px 8px;
             border-radius: 4px;
             cursor: pointer;
@@ -283,13 +313,11 @@
         /* Target Unlocked Grid */
         .unlocked-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
             gap: 8px;
             width: 100%;
             max-width: 920px;
-            max-height: 155px;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
+            flex-shrink: 0;
         }
 
         .target-card {
@@ -297,7 +325,7 @@
             border: 1px solid #5a4331;
             padding: 8px 12px;
             border-radius: 8px;
-            font-size: 15px;
+            font-size: 14px;
             color: #a89078;
             display: flex;
             align-items: center;
@@ -316,55 +344,72 @@
             display: flex;
             justify-content: space-between;
             width: 100%;
+            max-width: 940px;
             align-items: center;
-            padding: 0 10px;
+            padding: 0 5px;
+            flex-shrink: 0;
         }
 
         .visitor-card {
             background: linear-gradient(135deg, #2c1d11 0%, #170e08 100%);
             border: 3px solid #8c6f47;
             border-radius: 14px;
-            width: 940px;
-            height: 490px;
+            width: 100%;
+            max-width: 940px;
             display: flex;
-            padding: 20px;
-            gap: 20px;
+            padding: 16px;
+            gap: 16px;
             box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 768px) {
+            .visitor-card {
+                flex-direction: column;
+            }
+            .visitor-left {
+                width: 100% !important;
+                border-right: none !important;
+                border-bottom: 2px dashed #5a4331;
+                padding-right: 0 !important;
+                padding-bottom: 10px;
+            }
         }
 
         .visitor-left {
-            width: 260px;
+            width: 220px;
             display: flex;
             flex-direction: column;
             align-items: center;
             border-right: 2px dashed #5a4331;
             padding-right: 15px;
             justify-content: center;
+            flex-shrink: 0;
         }
 
         .visitor-portrait {
-            width: 130px;
-            height: 130px;
+            width: 110px;
+            height: 110px;
             border-radius: 50%;
             border: 4px solid #d4af37;
             background: #3d271d;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 65px;
-            margin-bottom: 12px;
+            font-size: 55px;
+            margin-bottom: 8px;
             box-shadow: 0 6px 15px rgba(0,0,0,0.6);
         }
 
         .visitor-name {
-            font-size: 24px;
+            font-size: 22px;
             color: #e6c687;
             font-weight: bold;
-            margin-bottom: 4px;
+            margin-bottom: 2px;
         }
 
         .visitor-role {
-            font-size: 16px;
+            font-size: 15px;
             color: #a89078;
         }
 
@@ -373,30 +418,21 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            gap: 10px;
         }
 
         .dialog-box {
             background: #f4e8c1;
             color: #2b1810;
-            padding: 18px;
+            padding: 14px 18px;
             border-radius: 12px;
-            font-size: 20px;
+            font-size: 18px;
             line-height: 1.5;
-            min-height: 150px;
+            min-height: 130px;
             box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
             position: relative;
             display: flex;
             align-items: center;
-        }
-
-        .dialog-box::after {
-            content: '';
-            position: absolute;
-            left: -12px;
-            top: 40px;
-            border-width: 8px 12px 8px 0;
-            border-style: solid;
-            border-color: transparent #f4e8c1 transparent transparent;
         }
 
         .photo-clue {
@@ -407,27 +443,26 @@
             align-items: center;
             justify-content: center;
             background: #fff8dc;
-            border: 6px solid #fff;
+            border: 4px solid #fff;
             box-shadow: 0 4px 8px rgba(0,0,0,0.3);
             color: #333;
-            font-size: 18px;
+            font-size: 17px;
             text-align: center;
             padding: 8px;
         }
 
         .options-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-top: 10px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 8px;
         }
 
         .opt-btn {
             background: #3d2612;
             color: #f3e5ab;
             border: 2px solid #8c6f47;
-            padding: 10px 6px;
-            font-size: 16px;
+            padding: 8px 6px;
+            font-size: 15px;
             font-family: inherit;
             border-radius: 8px;
             cursor: pointer;
@@ -459,7 +494,7 @@
             align-items: center;
             justify-content: center;
             z-index: 100;
-            padding: 30px;
+            padding: 20px;
         }
 
         .modal-overlay.active {
@@ -470,24 +505,27 @@
             background: linear-gradient(135deg, #3a2312 0%, #1c1007 100%);
             border: 4px solid #c5a059;
             border-radius: 16px;
-            padding: 30px;
-            max-width: 620px;
+            padding: 25px;
+            max-width: 600px;
+            width: 100%;
             text-align: center;
             box-shadow: 0 0 40px rgba(0,0,0,0.9);
+            max-height: 90vh;
+            overflow-y: auto;
         }
 
         .fail-text {
-            font-size: 26px;
+            font-size: 24px;
             color: #ff6b6b;
-            margin: 20px 0;
+            margin: 18px 0;
             line-height: 1.5;
         }
 
         /* Tic Tac Toe */
         .ttt-board {
             display: grid;
-            grid-template-columns: repeat(3, 65px);
-            grid-template-rows: repeat(3, 65px);
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(3, 60px);
             gap: 6px;
             margin: 15px auto;
         }
@@ -495,7 +533,7 @@
         .ttt-cell {
             background: #f4e8c1;
             color: #2b1810;
-            font-size: 36px;
+            font-size: 32px;
             font-weight: bold;
             display: flex;
             align-items: center;
@@ -515,44 +553,46 @@
         }
 
         .dice-display {
-            font-size: 70px;
-            margin: 15px 0;
+            font-size: 65px;
+            margin: 10px 0;
             animation: bounce 0.5s infinite alternate;
         }
 
         @keyframes bounce {
             from { transform: translateY(0); }
-            to { transform: translateY(-12px); }
+            to { transform: translateY(-10px); }
         }
 
         .input-answer {
             font-size: 22px;
             padding: 6px 12px;
-            width: 220px;
+            width: 200px;
             text-align: center;
             border-radius: 6px;
             border: 2px solid #c5a059;
             background: #1a0f0a;
             color: #7efc04;
-            margin: 15px 0;
+            margin: 12px 0;
             font-family: monospace;
         }
 
         .grade-box {
-            font-size: 110px;
+            font-size: 100px;
             font-weight: 900;
             color: #f59e0b;
             text-shadow: 0 0 30px rgba(245, 158, 11, 0.6), 4px 4px 0 #000;
-            margin: 5px 0;
+            margin: 0;
+            flex-shrink: 0;
         }
 
         .prob-info {
-            font-size: 15px;
+            font-size: 14px;
             color: #a89078;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
             background: rgba(0,0,0,0.4);
-            padding: 6px 14px;
+            padding: 6px 12px;
             border-radius: 8px;
+            flex-shrink: 0;
         }
 
         .progress-bar {
@@ -589,11 +629,11 @@
     <div class="corner-decor bottom-right"></div>
 
     <!-- 1. START SCREEN -->
-    <div id="start-screen" class="screen active" style="justify-content: center; gap: 20px;">
+    <div id="start-screen" class="screen active" style="justify-content: center; gap: 15px;">
         <div class="phineas-avatar">🕵️‍♂️</div>
         <h1>大偵探飛哥</h1>
         <h2 style="font-weight: 400; color: #a89078;">DSE ICT 數據驗證 : 九大檢測大挑戰</h2>
-        <button class="btn" style="margin-top: 20px;" onclick="startGame()">開始偵查</button>
+        <button class="btn" style="margin-top: 15px;" onclick="startGame()">開始偵查</button>
         <div class="watermark">哈地出品</div>
     </div>
 
@@ -602,19 +642,19 @@
         <h2 id="level-title">第一關：清理灰塵與重組檢測名稱</h2>
         
         <!-- Single Dust Scratch Area -->
-        <div style="text-align: center;">
-            <div style="font-size: 15px; color: #e5d3b3; margin-bottom: 4px;">請用滑鼠/手指塗抹下方古董板，擦去灰塵揭曉所有單字：</div>
+        <div style="text-align: center; width: 100%; display: flex; flex-direction: column; align-items: center;">
+            <div style="font-size: 14px; color: #e5d3b3; margin-bottom: 4px;">請用滑鼠/手指塗抹下方古董板，擦去灰塵揭曉所有單字：</div>
             <div class="dust-board-container">
                 <div class="dust-board-under" id="dust-board-text">✨ 灰塵已清空！單字已解鎖至下方庫中 ✨</div>
-                <canvas id="dust-canvas" class="dust-canvas" width="720" height="85"></canvas>
+                <canvas id="dust-canvas" class="dust-canvas" width="720" height="80"></canvas>
             </div>
         </div>
 
         <!-- Assembly Workbench -->
         <div class="assembly-box">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 15px; color: #c5a059; font-weight: bold;">文字庫 (可上下滑動檢視，點擊字詞放入拼貼列)：</span>
-                <span id="dust-status-hint" style="font-size: 14px; color: #ff6b6b;">[請先擦除上方灰塵]</span>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <span style="font-size: 14px; color: #c5a059; font-weight: bold;">文字庫 (滑動檢視，點擊單字放入拼貼列)：</span>
+                <span id="dust-status-hint" style="font-size: 13px; color: #ff6b6b;">[請先擦除上方灰塵]</span>
             </div>
             
             <div class="word-pool" id="word-pool">
@@ -622,33 +662,35 @@
             </div>
 
             <div class="input-workbench">
-                <span style="font-size: 15px; color: #e6c687; font-weight: bold;">拼寫組合：</span>
+                <span style="font-size: 14px; color: #e6c687; font-weight: bold;">拼寫組合：</span>
                 <div class="current-slots" id="current-slots">
                     <!-- Currently selected characters -->
                 </div>
                 <button class="btn btn-secondary" onclick="clearAssembly()">清除</button>
-                <button class="btn" style="padding: 6px 18px; font-size: 16px;" onclick="confirmAssembly()">確認組裝 🎯</button>
+                <button class="btn" style="padding: 5px 14px; font-size: 15px;" onclick="confirmAssembly()">確認組裝 🎯</button>
             </div>
             <div class="feedback-msg" id="assembly-feedback"></div>
         </div>
 
         <!-- Target Unlocked Grid -->
-        <div style="width: 100%; max-width: 920px;">
-            <div style="font-size: 15px; color: #c5a059; font-weight: bold; margin-bottom: 4px;">本關需重組解鎖的檢測項目：</div>
+        <div style="width: 100%; max-width: 920px; flex-shrink: 0;">
+            <div style="font-size: 14px; color: #c5a059; font-weight: bold; margin-bottom: 4px;">本關需重組解鎖的檢測項目：</div>
             <div class="unlocked-grid" id="unlocked-grid">
                 <!-- Target badges inserted here -->
             </div>
         </div>
 
-        <button id="start-investigation-btn" class="btn" style="display: none; margin-bottom: 5px;" onclick="startInvestigation()">開始拜訪訪客 ➔</button>
+        <!-- Start Visitor Investigation Button -->
+        <button id="start-investigation-btn" class="btn" style="display: none; margin: 10px 0 20px 0; background: linear-gradient(180deg, #2e7d32 0%, #1b5e20 100%); border-color: #81c784;" onclick="startInvestigation()">開始拜訪訪客 ➔</button>
+        
         <div class="watermark">哈地出品</div>
     </div>
 
     <!-- 3. VISITOR INVESTIGATION SCREEN -->
     <div id="visitor-screen" class="screen">
         <div class="investigation-header">
-            <div id="visitor-progress-text" style="font-size: 20px; font-weight: bold; color: #d4af37;">訪客 1 / 3</div>
-            <div style="width: 250px;">
+            <div id="visitor-progress-text" style="font-size: 18px; font-weight: bold; color: #d4af37;">訪客 1 / 3</div>
+            <div style="width: 200px;">
                 <div class="progress-bar"><div id="visitor-progress-bar" class="progress-fill"></div></div>
             </div>
         </div>
@@ -662,18 +704,18 @@
             </div>
             <div class="visitor-right">
                 <div class="dialog-box" id="v-dialog"></div>
-                <div style="margin-top: 8px; font-weight: bold; color: #c5a059; font-size: 16px;">請選擇該訪客遇到的數據問題種類：</div>
+                <div style="margin-top: 4px; font-weight: bold; color: #c5a059; font-size: 15px;">請選擇該訪客遇到的數據問題種類：</div>
                 <div class="options-grid" id="options-grid"></div>
             </div>
         </div>
 
-        <button id="next-visitor-btn" class="btn" style="margin-bottom: 5px;" onclick="submitVisitorAnswer()">下一位訪客 ➔</button>
+        <button id="next-visitor-btn" class="btn" style="margin-bottom: 15px;" onclick="submitVisitorAnswer()">下一位訪客 ➔</button>
     </div>
 
     <!-- MODAL: FAIL -->
     <div id="fail-modal" class="modal-overlay">
         <div class="modal-box">
-            <div style="font-size: 50px;">🔍❌</div>
+            <div style="font-size: 45px;">🔍❌</div>
             <h2>偵查失敗！</h2>
             <div class="fail-text">看來你不是大偵探，我還是去找福爾摩斯好了</div>
             <button class="btn" onclick="retryLevel()">重新嘗試本關</button>
@@ -683,18 +725,18 @@
     <!-- MODAL: TIC-TAC-TOE MINI GAME -->
     <div id="mini-game-modal" class="modal-overlay">
         <div class="modal-box">
-            <h2 style="font-size: 22px;">訪客要求：先陪我玩一局「過三關」！</h2>
+            <h2 style="font-size: 20px;">訪客要求：先陪我玩一局「過三關」！</h2>
             <div class="ttt-board" id="ttt-board"></div>
-            <div id="ttt-status" style="margin-top: 8px; color: #e6c687; font-size: 16px;">點擊格子下棋 (你執 X)</div>
+            <div id="ttt-status" style="margin-top: 6px; color: #e6c687; font-size: 15px;">點擊格子下棋 (你執 X)</div>
         </div>
     </div>
 
     <!-- MODAL: MRS. CHEUNG EASTER EGG -->
     <div id="cheung-modal" class="modal-overlay">
         <div class="modal-box">
-            <div style="font-size: 50px;">💃🏻</div>
+            <div style="font-size: 45px;">💃🏻</div>
             <h2>神秘訪客：張太的奇偶檢測考驗！</h2>
-            <p id="cheung-question" style="font-size: 18px; color: #f4e8c1; margin: 12px 0; text-align: left; line-height: 1.5;"></p>
+            <p id="cheung-question" style="font-size: 17px; color: #f4e8c1; margin: 10px 0; text-align: left; line-height: 1.5;"></p>
             <input type="text" id="cheung-input" class="input-answer" placeholder="輸入數字串" autocomplete="off" />
             <br/>
             <button class="btn" onclick="submitCheungAnswer()">提交答案</button>
@@ -706,22 +748,22 @@
         <div class="modal-box">
             <h2>🎲 張太非常滿意！擲骰子獎勵 🎲</h2>
             <div class="dice-display" id="dice-result-icon">🎲</div>
-            <div id="dice-desc" style="font-size: 18px; color: #7efc04; margin-bottom: 15px; line-height: 1.4;"></div>
+            <div id="dice-desc" style="font-size: 17px; color: #7efc04; margin-bottom: 15px; line-height: 1.4;"></div>
             <button class="btn" onclick="closeDiceModal()">繼續案件偵查</button>
         </div>
     </div>
 
     <!-- 4. REWARD / END GAME SCREEN -->
-    <div id="reward-screen" class="screen" style="justify-content: center; gap: 10px;">
+    <div id="reward-screen" class="screen" style="justify-content: center; gap: 8px;">
         <div class="phineas-avatar">🕵️‍♂️🏆</div>
         <h1>偵查任務完成！</h1>
-        <div style="font-size: 20px; color: #e6c687;">你的大偵探評級為：</div>
+        <div style="font-size: 18px; color: #e6c687;">你的大偵探評級為：</div>
         <div class="grade-box" id="final-grade">A</div>
         <div class="prob-info" id="final-prob-info"></div>
-        <h2 style="color: #7efc04; font-size: 24px; text-align: center;">
+        <h2 style="color: #7efc04; font-size: 22px; text-align: center;">
             福爾摩斯莫非是你？！快找哈地老師換取禮品！
         </h2>
-        <button class="btn" style="margin-top: 15px;" onclick="resetGame()">再次挑戰</button>
+        <button class="btn" style="margin-top: 10px;" onclick="resetGame()">再次挑戰</button>
         <div class="watermark">哈地出品</div>
     </div>
 </div>
@@ -853,9 +895,9 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         
         ctx.fillStyle = '#4a423b';
-        for(let i=0; i<100; i++) {
+        for(let i=0; i<80; i++) {
             ctx.beginPath();
-            ctx.arc(Math.random()*canvas.width, Math.random()*canvas.height, Math.random()*8, 0, Math.PI*2);
+            ctx.arc(Math.random()*canvas.width, Math.random()*canvas.height, Math.random()*7, 0, Math.PI*2);
             ctx.fill();
         }
 
@@ -864,8 +906,10 @@
         function scratch(e) {
             if (isDustCleared) return;
             const rect = canvas.getBoundingClientRect();
-            const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
-            const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+            const x = (clientX - rect.left) * (canvas.width / rect.width);
+            const y = (clientY - rect.top) * (canvas.height / rect.height);
 
             ctx.globalCompositeOperation = 'destination-out';
             ctx.beginPath();
@@ -882,7 +926,7 @@
             for (let i = 3; i < imgData.data.length; i += 4) {
                 if (imgData.data[i] === 0) clearPixels++;
             }
-            if (clearPixels / (canvas.width * canvas.height) > 0.35) { // 35% cleared triggers unlock
+            if (clearPixels / (canvas.width * canvas.height) > 0.30) { // 30% cleared triggers unlock
                 isDustCleared = true;
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                 document.getElementById('dust-status-hint').innerText = "✓ 灰塵已清空！點擊單字進行組合";
@@ -904,7 +948,7 @@
         poolEl.innerHTML = '';
 
         if (!isDustCleared) {
-            poolEl.innerHTML = '<div style="color: #a89078; font-size: 15px; font-weight: bold; width: 100%; text-align: center; padding: 10px;">🔒 請先刷除上方古董解密板的灰塵，單字庫將會在此顯現...</div>';
+            poolEl.innerHTML = '<div style="color: #a89078; font-size: 14px; font-weight: bold; width: 100%; text-align: center; padding: 10px;">🔒 請先刷除上方古董解密板的灰塵，單字庫將會在此顯現...</div>';
             return;
         }
 
@@ -948,7 +992,7 @@
         const slotsEl = document.getElementById('current-slots');
         slotsEl.innerHTML = '';
         if (selectedCharObjs.length === 0) {
-            slotsEl.innerHTML = '<span style="color: #8c7355; font-size: 14px;">(點擊上方單字拼寫)</span>';
+            slotsEl.innerHTML = '<span style="color: #8c7355; font-size: 13px;">(點擊上方單字拼寫)</span>';
             return;
         }
         selectedCharObjs.forEach((item, index) => {
@@ -977,7 +1021,12 @@
             renderCurrentSlots();
 
             if (unlockedCheckIds.length === levelChecks.length) {
-                document.getElementById('start-investigation-btn').style.display = 'inline-block';
+                const btn = document.getElementById('start-investigation-btn');
+                btn.style.display = 'inline-block';
+                // Auto scroll smoothly to bottom so button is immediately visible
+                setTimeout(() => {
+                    btn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }, 100);
             }
         } else {
             const alreadyUnlocked = levelChecks.find(c => c.name === currentStr && unlockedCheckIds.includes(c.id));
@@ -1092,10 +1141,10 @@
         const nextBtn = document.getElementById('next-visitor-btn');
 
         if (v.isMystery) {
-            nextBtn.style.display = 'none'; // Hide normal next button for mystery visitor
+            nextBtn.style.display = 'none';
             const btn = document.createElement('button');
             btn.className = 'opt-btn selected';
-            btn.style.gridColumn = 'span 3';
+            btn.style.gridColumn = '1 / -1';
             btn.innerText = '接受張太的奇偶檢測挑戰 ➔';
             btn.onclick = () => triggerCheungQuestion();
             optsGrid.appendChild(btn);
@@ -1265,7 +1314,6 @@
         document.getElementById('dice-modal').classList.remove('active');
         userVisitorAnswers[currentVisitorIdx] = 999;
 
-        // Auto advance to next visitor or evaluate level completion directly
         currentVisitorIdx++;
         if (currentVisitorIdx < levelVisitors.length) {
             renderVisitor();
@@ -1339,7 +1387,9 @@
 
     function showScreen(screenId) {
         document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        document.getElementById(screenId).classList.add('active');
+        const activeScreen = document.getElementById(screenId);
+        activeScreen.classList.add('active');
+        activeScreen.scrollTop = 0; // Reset scroll to top when changing screens
     }
 </script>
 </body>
