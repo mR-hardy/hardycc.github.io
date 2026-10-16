@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>大偵探飛哥 - DSE ICT 九大檢測</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Serif TC', 'Georgia', serif;
+            background-color: #120c08;
+            color: #f3e5ab;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 1024x768 Fixed Ratio Container */
+        #game-container {
+            width: 1024px;
+            height: 768px;
+            background: radial-gradient(circle, #2a1f17 0%, #0f0a06 100%);
+            border: 10px solid #3d2612;
+            box-shadow: 0 0 50px rgba(0,0,0,0.9), inset 0 0 80px rgba(0,0,0,0.8);
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px;
+        }
+
+        /* British Vintage Decorative Corners */
+        .corner-decor {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border: 3px solid #c5a059;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .top-left { top: 12px; left: 15px; border-right: none; border-bottom: none; }
+        .top-right { top: 12px; right: 15px; border-left: none; border-bottom: none; }
+        .bottom-left { bottom: 12px; left: 15px; border-right: none; border-top: none; }
+        .bottom-right { bottom: 12px; right: 15px; border-left: none; border-top: none; }
+
+        .screen {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 25px 30px;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Titles & Buttons */
+        h1 {
+            font-size: 48px;
+            color: #e6c687;
+            text-shadow: 3px 3px 6px #000, 0 0 20px rgba(212, 175, 55, 0.4);
+            letter-spacing: 3px;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 24px;
+            color: #d4af37;
+            text-shadow: 2px 2px 4px #000;
+            text-align: center;
+        }
+
+        .btn {
+            background: linear-gradient(180deg, #8b5a2b 0%, #4a2e12 100%);
+            color: #fef3c7;
+            border: 2px solid #c5a059;
+            padding: 10px 28px;
+            font-size: 20px;
+            font-family: inherit;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.3);
+            transition: all 0.15s ease;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+        }
+
+        .btn:hover {
+            background: linear-gradient(180deg, #a66c35 0%, #5c3917 100%);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #5a4331 0%, #2b1d12 100%);
+            border-color: #8c6f47;
+            padding: 6px 16px;
+            font-size: 16px;
+        }
+
+        /* Watermark */
+        .watermark {
+            position: absolute;
+            bottom: 18px;
+            right: 25px;
+            font-size: 18px;
+            color: #8c7355;
+            font-weight: bold;
+            letter-spacing: 2px;
+            pointer-events: none;
+        }
+
+        /* Character Avatar */
+        .phineas-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid #c5a059;
+            background: #2a1810;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.7);
+        }
+
+        /* --- DUSTING & ASSEMBLY PHASE SCREEN --- */
+        .dust-board-container {
+            position: relative;
+            width: 720px;
+            height: 85px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 3px solid #8c6f47;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+            margin: 4px 0;
+        }
+
+        .dust-board-under {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #f4e8c1;
+            color: #2b1810;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .dust-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        /* Word Assembly Layout */
+        .assembly-box {
+            width: 100%;
+            max-width: 920px;
+            background: rgba(20, 13, 8, 0.75);
+            border: 2px solid #5a4331;
+            border-radius: 12px;
+            padding: 10px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .word-pool {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            align-content: flex-start;
+            min-height: 52px;
+            max-height: 115px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch; /* Mobile / iPad smooth touch scrolling */
+            touch-action: pan-y;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px dashed #7a5c3e;
+        }
+
+        /* Custom scrollbar for mobile/iPad visibility */
+        .word-pool::-webkit-scrollbar {
+            width: 8px;
+        }
+        .word-pool::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.2);
+            border-radius: 4px;
+        }
+        .word-pool::-webkit-scrollbar-thumb {
+            background: #8c6f47;
+            border-radius: 4px;
+        }
+
+        .char-tag {
+            background: #d4af37;
+            color: #1a0f0a;
+            padding: 4px 12px;
+            font-size: 19px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            transition: all 0.15s;
+        }
+
+        .char-tag:hover {
+            transform: scale(1.08);
+            background: #fff;
+        }
+
+        .char-tag.used {
+            opacity: 0.2;
+            pointer-events: none;
+            background: #555;
+        }
+
+        /* Current Assembling Input Area */
+        .input-workbench {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(0,0,0,0.5);
+            padding: 6px 10px;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .current-slots {
+            display: flex;
+            gap: 6px;
+            min-width: 260px;
+            min-height: 40px;
+            border-bottom: 2px solid #c5a059;
+            align-items: center;
+            justify-content: center;
+            padding: 0 10px;
+        }
+
+        .slot-char {
+            background: #e6c687;
+            color: #2b1810;
+            font-weight: bold;
+            font-size: 19px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        
+        .slot-char:hover {
+            background: #ff6b6b;
+            color: #fff;
+        }
+
+        /* Target Unlocked Grid */
+        .unlocked-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 920px;
+            max-height: 155px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .target-card {
+            background: #2a1810;
+            border: 1px solid #5a4331;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 15px;
+            color: #a89078;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+
+        .target-card.unlocked {
+            border-color: #7efc04;
+            color: #7efc04;
+            background: rgba(126, 252, 4, 0.08);
+        }
+
+        /* --- VISITOR INVESTIGATION PHASE --- */
+        .investigation-header {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        .visitor-card {
+            background: linear-gradient(135deg, #2c1d11 0%, #170e08 100%);
+            border: 3px solid #8c6f47;
+            border-radius: 14px;
+            width: 940px;
+            height: 490px;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+        }
+
+        .visitor-left {
+            width: 260px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-right: 2px dashed #5a4331;
+            padding-right: 15px;
+            justify-content: center;
+        }
+
+        .visitor-portrait {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 4px solid #d4af37;
+            background: #3d271d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 65px;
+            margin-bottom: 12px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.6);
+        }
+
+        .visitor-name {
+            font-size: 24px;
+            color: #e6c687;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .visitor-role {
+            font-size: 16px;
+            color: #a89078;
+        }
+
+        .visitor-right {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .dialog-box {
+            background: #f4e8c1;
+            color: #2b1810;
+            padding: 18px;
+            border-radius: 12px;
+            font-size: 20px;
+            line-height: 1.5;
+            min-height: 150px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .dialog-box::after {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 40px;
+            border-width: 8px 12px 8px 0;
+            border-style: solid;
+            border-color: transparent #f4e8c1 transparent transparent;
+        }
+
+        .photo-clue {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #fff8dc;
+            border: 6px solid #fff;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            color: #333;
+            font-size: 18px;
+            text-align: center;
+            padding: 8px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .opt-btn {
+            background: #3d2612;
+            color: #f3e5ab;
+            border: 2px solid #8c6f47;
+            padding: 10px 6px;
+            font-size: 16px;
+            font-family: inherit;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s;
+            font-weight: bold;
+        }
+
+        .opt-btn:hover {
+            background: #613e1e;
+            border-color: #d4af37;
+        }
+
+        .opt-btn.selected {
+            background: #d4af37;
+            color: #1a0f0a;
+            border-color: #fff;
+            box-shadow: 0 0 10px #d4af37;
+        }
+
+        /* --- MODALS & OVERLAYS --- */
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 30px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: linear-gradient(135deg, #3a2312 0%, #1c1007 100%);
+            border: 4px solid #c5a059;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 620px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(0,0,0,0.9);
+        }
+
+        .fail-text {
+            font-size: 26px;
+            color: #ff6b6b;
+            margin: 20px 0;
+            line-height: 1.5;
+        }
+
+        /* Tic Tac Toe */
+        .ttt-board {
+            display: grid;
+            grid-template-columns: repeat(3, 65px);
+            grid-template-rows: repeat(3, 65px);
+            gap: 6px;
+            margin: 15px auto;
+        }
+
+        .ttt-cell {
+            background: #f4e8c1;
+            color: #2b1810;
+            font-size: 36px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        /* Mystery & Dice */
+        .mrs-cheung-badge {
+            background: #8b008b;
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .dice-display {
+            font-size: 70px;
+            margin: 15px 0;
+            animation: bounce 0.5s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-12px); }
+        }
+
+        .input-answer {
+            font-size: 22px;
+            padding: 6px 12px;
+            width: 220px;
+            text-align: center;
+            border-radius: 6px;
+            border: 2px solid #c5a059;
+            background: #1a0f0a;
+            color: #7efc04;
+            margin: 15px 0;
+            font-family: monospace;
+        }
+
+        .grade-box {
+            font-size: 110px;
+            font-weight: 900;
+            color: #f59e0b;
+            text-shadow: 0 0 30px rgba(245, 158, 11, 0.6), 4px 4px 0 #000;
+            margin: 5px 0;
+        }
+
+        .prob-info {
+            font-size: 15px;
+            color: #a89078;
+            margin-bottom: 15px;
+            background: rgba(0,0,0,0.4);
+            padding: 6px 14px;
+            border-radius: 8px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #2a1810;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #5a4331;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #d4af37;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .feedback-msg {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ff6b6b;
+            min-height: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="corner-decor top-left"></div>
+    <div class="corner-decor top-right"></div>
+    <div class="corner-decor bottom-left"></div>
+    <div class="corner-decor bottom-right"></div>
+
+    <!-- 1. START SCREEN -->
+    <div id="start-screen" class="screen active" style="justify-content: center; gap: 20px;">
+        <div class="phineas-avatar">🕵️‍♂️</div>
+        <h1>大偵探飛哥</h1>
+        <h2 style="font-weight: 400; color: #a89078;">DSE ICT 數據驗證 : 九大檢測大挑戰</h2>
+        <button class="btn" style="margin-top: 20px;" onclick="startGame()">開始偵查</button>
+        <div class="watermark">哈地出品</div>
+    </div>
+
+    <!-- 2. DUST SCRATCH & WORD ASSEMBLY SCREEN -->
+    <div id="dust-screen" class="screen">
+        <h2 id="level-title">第一關：清理灰塵與重組檢測名稱</h2>
+        
+        <!-- Single Dust Scratch Area -->
+        <div style="text-align: center;">
+            <div style="font-size: 15px; color: #e5d3b3; margin-bottom: 4px;">請用滑鼠/手指塗抹下方古董板，擦去灰塵揭曉所有單字：</div>
+            <div class="dust-board-container">
+                <div class="dust-board-under" id="dust-board-text">✨ 灰塵已清空！單字已解鎖至下方庫中 ✨</div>
+                <canvas id="dust-canvas" class="dust-canvas" width="720" height="85"></canvas>
+            </div>
+        </div>
+
+        <!-- Assembly Workbench -->
+        <div class="assembly-box">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 15px; color: #c5a059; font-weight: bold;">文字庫 (可上下滑動檢視，點擊字詞放入拼貼列)：</span>
+                <span id="dust-status-hint" style="font-size: 14px; color: #ff6b6b;">[請先擦除上方灰塵]</span>
+            </div>
+            
+            <div class="word-pool" id="word-pool">
+                <!-- Word tags loaded after dust clearance -->
+            </div>
+
+            <div class="input-workbench">
+                <span style="font-size: 15px; color: #e6c687; font-weight: bold;">拼寫組合：</span>
+                <div class="current-slots" id="current-slots">
+                    <!-- Currently selected characters -->
+                </div>
+                <button class="btn btn-secondary" onclick="clearAssembly()">清除</button>
+                <button class="btn" style="padding: 6px 18px; font-size: 16px;" onclick="confirmAssembly()">確認組裝 🎯</button>
+            </div>
+            <div class="feedback-msg" id="assembly-feedback"></div>
+        </div>
+
+        <!-- Target Unlocked Grid -->
+        <div style="width: 100%; max-width: 920px;">
+            <div style="font-size: 15px; color: #c5a059; font-weight: bold; margin-bottom: 4px;">本關需重組解鎖的檢測項目：</div>
+            <div class="unlocked-grid" id="unlocked-grid">
+                <!-- Target badges inserted here -->
+            </div>
+        </div>
+
+        <button id="start-investigation-btn" class="btn" style="display: none; margin-bottom: 5px;" onclick="startInvestigation()">開始拜訪訪客 ➔</button>
+        <div class="watermark">哈地出品</div>
+    </div>
+
+    <!-- 3. VISITOR INVESTIGATION SCREEN -->
+    <div id="visitor-screen" class="screen">
+        <div class="investigation-header">
+            <div id="visitor-progress-text" style="font-size: 20px; font-weight: bold; color: #d4af37;">訪客 1 / 3</div>
+            <div style="width: 250px;">
+                <div class="progress-bar"><div id="visitor-progress-bar" class="progress-fill"></div></div>
+            </div>
+        </div>
+
+        <div class="visitor-card">
+            <div class="visitor-left">
+                <div class="visitor-portrait" id="v-avatar">👤</div>
+                <div class="visitor-name" id="v-name">張先生</div>
+                <div class="visitor-role" id="v-role">市民</div>
+                <div id="v-tag" class="mrs-cheung-badge" style="display:none;">神秘嘉賓</div>
+            </div>
+            <div class="visitor-right">
+                <div class="dialog-box" id="v-dialog"></div>
+                <div style="margin-top: 8px; font-weight: bold; color: #c5a059; font-size: 16px;">請選擇該訪客遇到的數據問題種類：</div>
+                <div class="options-grid" id="options-grid"></div>
+            </div>
+        </div>
+
+        <button id="next-visitor-btn" class="btn" style="margin-bottom: 5px;" onclick="submitVisitorAnswer()">下一位訪客 ➔</button>
+    </div>
+
+    <!-- MODAL: FAIL -->
+    <div id="fail-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div style="font-size: 50px;">🔍❌</div>
+            <h2>偵查失敗！</h2>
+            <div class="fail-text">看來你不是大偵探，我還是去找福爾摩斯好了</div>
+            <button class="btn" onclick="retryLevel()">重新嘗試本關</button>
+        </div>
+    </div>
+
+    <!-- MODAL: TIC-TAC-TOE MINI GAME -->
+    <div id="mini-game-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h2 style="font-size: 22px;">訪客要求：先陪我玩一局「過三關」！</h2>
+            <div class="ttt-board" id="ttt-board"></div>
+            <div id="ttt-status" style="margin-top: 8px; color: #e6c687; font-size: 16px;">點擊格子下棋 (你執 X)</div>
+        </div>
+    </div>
+
+    <!-- MODAL: MRS. CHEUNG EASTER EGG -->
+    <div id="cheung-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div style="font-size: 50px;">💃🏻</div>
+            <h2>神秘訪客：張太的奇偶檢測考驗！</h2>
+            <p id="cheung-question" style="font-size: 18px; color: #f4e8c1; margin: 12px 0; text-align: left; line-height: 1.5;"></p>
+            <input type="text" id="cheung-input" class="input-answer" placeholder="輸入數字串" autocomplete="off" />
+            <br/>
+            <button class="btn" onclick="submitCheungAnswer()">提交答案</button>
+        </div>
+    </div>
+
+    <!-- MODAL: DICE ROLL RESULT -->
+    <div id="dice-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h2>🎲 張太非常滿意！擲骰子獎勵 🎲</h2>
+            <div class="dice-display" id="dice-result-icon">🎲</div>
+            <div id="dice-desc" style="font-size: 18px; color: #7efc04; margin-bottom: 15px; line-height: 1.4;"></div>
+            <button class="btn" onclick="closeDiceModal()">繼續案件偵查</button>
+        </div>
+    </div>
+
+    <!-- 4. REWARD / END GAME SCREEN -->
+    <div id="reward-screen" class="screen" style="justify-content: center; gap: 10px;">
+        <div class="phineas-avatar">🕵️‍♂️🏆</div>
+        <h1>偵查任務完成！</h1>
+        <div style="font-size: 20px; color: #e6c687;">你的大偵探評級為：</div>
+        <div class="grade-box" id="final-grade">A</div>
+        <div class="prob-info" id="final-prob-info"></div>
+        <h2 style="color: #7efc04; font-size: 24px; text-align: center;">
+            福爾摩斯莫非是你？！快找哈地老師換取禮品！
+        </h2>
+        <button class="btn" style="margin-top: 15px;" onclick="resetGame()">再次挑戰</button>
+        <div class="watermark">哈地出品</div>
+    </div>
+</div>
+
+<script>
+    /* -------------------------------------------------------------------------
+       DATA DEFINITIONS
+       ------------------------------------------------------------------------- */
+    const ALL_CHECKS = [
+        { id: 1, name: "欄位完整性檢查", chars: ["欄", "位", "完", "整", "性", "檢", "查"] },
+        { id: 2, name: "固定數值檢查", chars: ["固", "定", "數", "值", "檢", "查"] },
+        { id: 3, name: "檢查數位", chars: ["檢", "查", "數", "位"] },
+        { id: 4, name: "欄位長度檢查", chars: ["欄", "位", "長", "度", "檢", "查"] },
+        { id: 5, name: "類型檢查", chars: ["類", "型", "檢", "查"] },
+        { id: 6, name: "唯一性檢查", chars: ["唯", "一", "性", "檢", "查"] },
+        { id: 7, name: "一致性檢查", chars: ["一", "致", "性", "檢", "查"] },
+        { id: 8, name: "格式檢查", chars: ["格", "式", "檢", "查"] },
+        { id: 9, name: "範圍檢查", chars: ["範", "圍", "檢", "查"] }
+    ];
+
+    const SCENARIO_POOL = {
+        1: [
+            { name: "陳人事", role: "HR經理", avatar: "👨‍💼", mode: "text", text: "「新員工入職表上的『緊急聯絡人電話』絕對不能留空，否則無法存檔！」" },
+            { name: "網購顧客", role: "買家", avatar: "🛒", mode: "photo", clue: "送貨地址欄位標記紅字：\n『此項為必填項目，請輸入地址！』" },
+            { name: "會籍管理員", role: "職員", avatar: "📋", mode: "minigame", text: "「入會申請表格裡的『電郵地址』如果沒有輸入，系統是不給通過的。」" }
+        ],
+        2: [
+            { name: "李醫生", role: "診所醫生", avatar: "👨‍⚕️", mode: "text", text: "「我是個醫生，我要客戶填寫他是男的還是女的，抑或是中性。」" },
+            { name: "海關人員", role: "入境處", avatar: "👮‍♂️", mode: "photo", clue: "申報表選項：\n國籍欄位強制兼唯一設定為『香港特別行政區』。" },
+            { name: "系統管理員", role: "IT人員", avatar: "👩‍💻", mode: "text", text: "「這份服務條款下方，使用者必須精確選擇『同意』才可以按下一頁。」" }
+        ],
+        3: [
+            { name: "張出納", role: "銀行員", avatar: "🏦", mode: "text", text: "「信用卡號碼最後一位是用特別公式算出來的，用來驗證前面15位數字是否有誤。」" },
+            { name: "圖書館員", role: "管理員", avatar: "📚", mode: "photo", clue: "ISBN 條碼圖片：\n978-0-13-110362-[7]\n最後一位數字為演算驗證碼。" },
+            { name: "身份證專家", role: "審查員", avatar: "🆔", mode: "text", text: "「香港身份證號碼括號裏的數字或字母，是用來計算前面數值是否合法的防偽位數。」" }
+        ],
+        4: [
+            { name: "密碼專家", role: "安全顧問", avatar: "🔐", mode: "text", text: "「這個安全 PIN 碼必須『恰好是 6 個數字』，5位或7位都會被退回！」" },
+            { name: "電訊營運商", role: "客服", avatar: "📱", mode: "photo", clue: "驗證碼輸入框：\n[ _ _ _ _ ] (限制：必須剛好包含 4 個字元)" },
+            { name: "電話登記員", role: "文員", avatar: "☎️", mode: "minigame", text: "「本地固定電話號碼輸入框，規定長度一定要剛好是 8 個數位。」" }
+        ],
+        5: [
+            { name: "林老師", role: "數學教師", avatar: "👩‍🏫", mode: "text", text: "「年齡欄位只接受『整數數字』，輸入英文字母『Ten』絕對會被退回！」" },
+            { name: "收銀員", role: "店員", avatar: "💰", mode: "photo", clue: "結帳畫面系統警告：\n『價格欄位只能輸入數字和小數點，不可輸入文字！』" },
+            { name: "登記員", role: "辦事員", avatar: "📝", mode: "text", text: "「出生日期欄位必須輸入有效的日期型態，不能輸入一般的中文文字描述。」" }
+        ],
+        6: [
+            { name: "戶政人員", role: "公務員", avatar: "🏛️", mode: "text", text: "「每個市民的身分證字號必須是獨一無二的，絕不能與資料庫中其他人重複！」" },
+            { name: "論壇站長", role: "管理員", avatar: "💻", mode: "photo", clue: "註冊頁面提示：\n❌ 『用戶名稱「Sherlock」已被佔用，請換一個。』" },
+            { name: "車輛登記官", role: "運輸署", avatar: "🚗", mode: "text", text: "「車牌號碼登記系統中，決不允許兩部不同的車輛使用完全相同的車牌號碼。」" }
+        ],
+        7: [
+            { name: "黃審計員", role: "會計師", avatar: "📊", mode: "text", text: "「發票上的『總金額』必須等於『小計加稅金』，兩者數字如果不相符就是邏輯矛盾！」" },
+            { name: "校務處秘書", role: "秘書", avatar: "🏫", mode: "photo", clue: "學生檔案警告：\n出生年份：2015\n入讀小學一年級年份：2010\n❌『數據不合邏輯！』" },
+            { name: "HR主任", role: "審核員", avatar: "📑", mode: "text", text: "「員工離職日期欄位填寫的時間，絕對不能早於他的入職日期欄位。」" }
+        ],
+        8: [
+            { name: "郵件系統員", role: "網絡工程師", avatar: "📧", mode: "text", text: "「輸入的電郵地址必須符合『用戶名@域名.com』的寫法標準，否則格式不符。」" },
+            { name: "交警", role: "執法人員", avatar: "🚔", mode: "photo", clue: "車牌格式規範：\n必須為『兩個英文字母 + 四位數字』(例如：AB1234)。" },
+            { name: "系統架構師", role: "工程師", avatar: "⚙️", mode: "text", text: "「日期輸入格式必須嚴格依照 `YYYY-MM-DD` 的斜線或橫線分隔規則。」" }
+        ],
+        9: [
+            { name: "體育老師", role: "教練", avatar: "🏀", mode: "text", text: "「學生的體育考試分數欄位，輸入值必須介於 0 至 100 分之間。」" },
+            { name: "日曆程式員", role: "開發者", avatar: "📅", mode: "photo", clue: "月份輸入框報錯：\n❌ 『輸入值 13 無效！月份必須介乎 1 到 12 之間。』" },
+            { name: "考勤員", role: "管理員", avatar: "⏰", mode: "text", text: "「每日工作時數輸入欄位，數值不可以超過 24 小時，也不能少於 0 小時。」" }
+        ]
+    };
+
+    /* -------------------------------------------------------------------------
+       GAME STATE VARIABLES
+       ------------------------------------------------------------------------- */
+    let currentLevel = 1;
+    let levelChecks = [];
+    let poolCharList = []; 
+    let selectedCharObjs = []; 
+    let unlockedCheckIds = [];
+    let isDustCleared = false;
+
+    let levelVisitors = [];
+    let currentVisitorIdx = 0;
+    let userVisitorAnswers = [];
+    let rewardProbs = { A: 7, B: 13, C: 30, D: 50 };
+    let usedScenarioIndices = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
+
+    /* -------------------------------------------------------------------------
+       LEVEL INIT & DUST / ASSEMBLY LOGIC
+       ------------------------------------------------------------------------- */
+    function startGame() {
+        currentLevel = 1;
+        rewardProbs = { A: 7, B: 13, C: 30, D: 50 };
+        usedScenarioIndices = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
+        showScreen('dust-screen');
+        setupLevelDusting();
+    }
+
+    function setupLevelDusting() {
+        document.getElementById('level-title').innerText = `第 ${currentLevel} 關：清理灰塵與重組檢測名稱 (${currentLevel===1?3:currentLevel===2?5:9} 個檢測)`;
+        
+        if (currentLevel === 1) levelChecks = ALL_CHECKS.slice(0, 3);
+        else if (currentLevel === 2) levelChecks = ALL_CHECKS.slice(0, 5);
+        else levelChecks = [...ALL_CHECKS];
+
+        let chars = [];
+        levelChecks.forEach(c => chars.push(...c.chars));
+        chars.sort(() => Math.random() - 0.5); // Shuffle
+
+        poolCharList = chars.map((ch, idx) => ({ char: ch, id: idx, used: false }));
+        selectedCharObjs = [];
+        unlockedCheckIds = [];
+        isDustCleared = false;
+
+        document.getElementById('start-investigation-btn').style.display = 'none';
+        document.getElementById('dust-status-hint').innerText = "[請先擦除上方灰塵]";
+        document.getElementById('dust-status-hint').style.color = "#ff6b6b";
+        document.getElementById('assembly-feedback').innerText = "";
+
+        initSingleDustCanvas();
+        renderUnlockedGrid();
+        renderWordPool();
+        renderCurrentSlots();
+    }
+
+    function initSingleDustCanvas() {
+        const canvas = document.getElementById('dust-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#6e6258';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        ctx.fillStyle = '#4a423b';
+        for(let i=0; i<100; i++) {
+            ctx.beginPath();
+            ctx.arc(Math.random()*canvas.width, Math.random()*canvas.height, Math.random()*8, 0, Math.PI*2);
+            ctx.fill();
+        }
+
+        let isDrawing = false;
+
+        function scratch(e) {
+            if (isDustCleared) return;
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+            const y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath();
+            ctx.arc(x, y, 22, 0, Math.PI * 2);
+            ctx.fill();
+
+            checkCanvasCleared();
+        }
+
+        function checkCanvasCleared() {
+            if (isDustCleared) return;
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let clearPixels = 0;
+            for (let i = 3; i < imgData.data.length; i += 4) {
+                if (imgData.data[i] === 0) clearPixels++;
+            }
+            if (clearPixels / (canvas.width * canvas.height) > 0.35) { // 35% cleared triggers unlock
+                isDustCleared = true;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                document.getElementById('dust-status-hint').innerText = "✓ 灰塵已清空！點擊單字進行組合";
+                document.getElementById('dust-status-hint').style.color = "#7efc04";
+                renderWordPool();
+            }
+        }
+
+        canvas.onmousedown = (e) => { isDrawing = true; scratch(e); };
+        canvas.onmousemove = (e) => { if (isDrawing) scratch(e); };
+        canvas.onmouseup = () => isDrawing = false;
+        canvas.ontouchstart = (e) => { isDrawing = true; scratch(e); };
+        canvas.ontouchmove = (e) => { if (isDrawing) scratch(e); };
+        canvas.ontouchend = () => isDrawing = false;
+    }
+
+    function renderWordPool() {
+        const poolEl = document.getElementById('word-pool');
+        poolEl.innerHTML = '';
+
+        if (!isDustCleared) {
+            poolEl.innerHTML = '<div style="color: #a89078; font-size: 15px; font-weight: bold; width: 100%; text-align: center; padding: 10px;">🔒 請先刷除上方古董解密板的灰塵，單字庫將會在此顯現...</div>';
+            return;
+        }
+
+        poolCharList.forEach(item => {
+            const tag = document.createElement('div');
+            tag.className = 'char-tag' + (item.used ? ' used' : '');
+            tag.innerText = item.char;
+            tag.onclick = () => selectPoolChar(item);
+            poolEl.appendChild(tag);
+        });
+    }
+
+    function selectPoolChar(item) {
+        if (!isDustCleared || item.used) return;
+        item.used = true;
+        selectedCharObjs.push(item);
+        document.getElementById('assembly-feedback').innerText = "";
+        renderWordPool();
+        renderCurrentSlots();
+    }
+
+    function unselectSlotChar(index) {
+        const removed = selectedCharObjs.splice(index, 1)[0];
+        if (removed) {
+            removed.used = false;
+        }
+        document.getElementById('assembly-feedback').innerText = "";
+        renderWordPool();
+        renderCurrentSlots();
+    }
+
+    function clearAssembly() {
+        selectedCharObjs.forEach(item => item.used = false);
+        selectedCharObjs = [];
+        document.getElementById('assembly-feedback').innerText = "";
+        renderWordPool();
+        renderCurrentSlots();
+    }
+
+    function renderCurrentSlots() {
+        const slotsEl = document.getElementById('current-slots');
+        slotsEl.innerHTML = '';
+        if (selectedCharObjs.length === 0) {
+            slotsEl.innerHTML = '<span style="color: #8c7355; font-size: 14px;">(點擊上方單字拼寫)</span>';
+            return;
+        }
+        selectedCharObjs.forEach((item, index) => {
+            const span = document.createElement('span');
+            span.className = 'slot-char';
+            span.innerText = item.char;
+            span.title = "點擊退回單字庫";
+            span.onclick = () => unselectSlotChar(index);
+            slotsEl.appendChild(span);
+        });
+    }
+
+    function confirmAssembly() {
+        if (selectedCharObjs.length === 0) return;
+        const currentStr = selectedCharObjs.map(o => o.char).join('');
+        
+        const matchedCheck = levelChecks.find(c => c.name === currentStr && !unlockedCheckIds.includes(c.id));
+
+        if (matchedCheck) {
+            unlockedCheckIds.push(matchedCheck.id);
+            selectedCharObjs = []; 
+            document.getElementById('assembly-feedback').style.color = "#7efc04";
+            document.getElementById('assembly-feedback').innerText = `🎉 成功解鎖：「${matchedCheck.name}」！`;
+            renderUnlockedGrid();
+            renderWordPool();
+            renderCurrentSlots();
+
+            if (unlockedCheckIds.length === levelChecks.length) {
+                document.getElementById('start-investigation-btn').style.display = 'inline-block';
+            }
+        } else {
+            const alreadyUnlocked = levelChecks.find(c => c.name === currentStr && unlockedCheckIds.includes(c.id));
+            
+            document.getElementById('assembly-feedback').style.color = "#ff6b6b";
+            if (alreadyUnlocked) {
+                document.getElementById('assembly-feedback').innerText = `⚠️ 「${currentStr}」已經解鎖過了，請組合其他檢測！`;
+            } else {
+                document.getElementById('assembly-feedback').innerText = `❌ 「${currentStr}」不符合任何未解鎖的檢測名稱，請重新組裝！`;
+            }
+
+            const workbench = document.querySelector('.input-workbench');
+            workbench.style.border = "2px solid #ff4444";
+            setTimeout(() => workbench.style.border = "none", 500);
+        }
+    }
+
+    function renderUnlockedGrid() {
+        const gridEl = document.getElementById('unlocked-grid');
+        gridEl.innerHTML = '';
+        levelChecks.forEach((check, index) => {
+            const isUnlocked = unlockedCheckIds.includes(check.id);
+            const card = document.createElement('div');
+            card.className = 'target-card' + (isUnlocked ? ' unlocked' : '');
+            
+            let displayName = check.name;
+            if (currentLevel > 1 && !isUnlocked) {
+                displayName = `❓ 謎題項目 ${index + 1} (${check.name.length}個字)`;
+            }
+
+            card.innerHTML = `<span>${displayName}</span><span>${isUnlocked ? '✓ 已組裝' : '🔒 未解鎖'}</span>`;
+            gridEl.appendChild(card);
+        });
+    }
+
+    /* -------------------------------------------------------------------------
+       INVESTIGATION & VISITOR FLOW
+       ------------------------------------------------------------------------- */
+    function startInvestigation() {
+        showScreen('visitor-screen');
+        currentVisitorIdx = 0;
+        userVisitorAnswers = [];
+        
+        levelVisitors = [];
+        levelChecks.forEach(check => {
+            let sIdx = usedScenarioIndices[check.id] % SCENARIO_POOL[check.id].length;
+            usedScenarioIndices[check.id]++;
+            let scen = SCENARIO_POOL[check.id][sIdx];
+            levelVisitors.push({
+                checkId: check.id,
+                name: scen.name,
+                role: scen.role,
+                avatar: scen.avatar,
+                mode: scen.mode,
+                text: scen.text,
+                clue: scen.clue,
+                isMystery: false
+            });
+        });
+
+        levelVisitors.sort(() => Math.random() - 0.5);
+
+        // Level 3 Easter Egg: Mrs. Cheung (Max ONCE, 30% probability)
+        if (currentLevel === 3 && Math.random() < 0.30) {
+            const mysteryVisitor = {
+                checkId: 999,
+                name: "張太",
+                role: "貴婦 (神秘嘉賓)",
+                avatar: "💃🏻",
+                mode: "text",
+                text: "「哎呀！大偵探飛哥！聽說你是數據驗證專家？我來考考你的『奇偶檢測』能力！」",
+                isMystery: true
+            };
+            const randPos = Math.floor(Math.random() * (levelVisitors.length + 1));
+            levelVisitors.splice(randPos, 0, mysteryVisitor);
+        }
+
+        renderVisitor();
+    }
+
+    function renderVisitor() {
+        const v = levelVisitors[currentVisitorIdx];
+        document.getElementById('visitor-progress-text').innerText = `訪客 ${currentVisitorIdx + 1} / ${levelVisitors.length}`;
+        document.getElementById('visitor-progress-bar').style.width = `${((currentVisitorIdx + 1) / levelVisitors.length) * 100}%`;
+
+        document.getElementById('v-avatar').innerText = v.avatar;
+        document.getElementById('v-name').innerText = v.name;
+        document.getElementById('v-role').innerText = v.role;
+        
+        document.getElementById('v-tag').style.display = v.isMystery ? 'block' : 'none';
+
+        const dialogEl = document.getElementById('v-dialog');
+        dialogEl.innerHTML = '';
+
+        if (v.mode === 'photo') {
+            const photo = document.createElement('div');
+            photo.className = 'photo-clue';
+            photo.innerText = v.clue;
+            dialogEl.appendChild(photo);
+        } else {
+            dialogEl.innerText = v.text;
+        }
+
+        if (v.mode === 'minigame' && !v.minigameDone) {
+            v.minigameDone = true;
+            triggerTicTacToe();
+        }
+
+        const optsGrid = document.getElementById('options-grid');
+        optsGrid.innerHTML = '';
+
+        const nextBtn = document.getElementById('next-visitor-btn');
+
+        if (v.isMystery) {
+            nextBtn.style.display = 'none'; // Hide normal next button for mystery visitor
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn selected';
+            btn.style.gridColumn = 'span 3';
+            btn.innerText = '接受張太的奇偶檢測挑戰 ➔';
+            btn.onclick = () => triggerCheungQuestion();
+            optsGrid.appendChild(btn);
+        } else {
+            nextBtn.style.display = 'inline-block';
+            levelChecks.forEach(check => {
+                const btn = document.createElement('button');
+                btn.className = 'opt-btn';
+                btn.innerText = check.name;
+                btn.onclick = () => {
+                    document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    userVisitorAnswers[currentVisitorIdx] = check.id;
+                };
+                optsGrid.appendChild(btn);
+            });
+        }
+    }
+
+    function submitVisitorAnswer() {
+        const v = levelVisitors[currentVisitorIdx];
+        if (!v.isMystery && !userVisitorAnswers[currentVisitorIdx]) {
+            alert("請先選擇一個檢測方法！");
+            return;
+        }
+
+        currentVisitorIdx++;
+        if (currentVisitorIdx < levelVisitors.length) {
+            renderVisitor();
+        } else {
+            evaluateLevelResult();
+        }
+    }
+
+    /* -------------------------------------------------------------------------
+       MINI GAME: TIC TAC TOE
+       ------------------------------------------------------------------------- */
+    let tttState = ['', '', '', '', '', '', '', '', ''];
+    function triggerTicTacToe() {
+        document.getElementById('mini-game-modal').classList.add('active');
+        tttState = ['', '', '', '', '', '', '', '', ''];
+        renderTTT();
+    }
+
+    function renderTTT() {
+        const board = document.getElementById('ttt-board');
+        board.innerHTML = '';
+        tttState.forEach((val, i) => {
+            const cell = document.createElement('div');
+            cell.className = 'ttt-cell';
+            cell.innerText = val;
+            cell.onclick = () => makeTTTMove(i);
+            board.appendChild(cell);
+        });
+    }
+
+    function makeTTTMove(idx) {
+        if (tttState[idx] !== '') return;
+        tttState[idx] = 'X';
+        renderTTT();
+
+        if (checkTTTWin('X')) {
+            document.getElementById('ttt-status').innerText = '你贏了！訪客非常高興。';
+            setTimeout(closeTTT, 800);
+            return;
+        }
+        if (tttState.every(c => c !== '')) {
+            document.getElementById('ttt-status').innerText = '平局！訪客滿意地開始說明問題。';
+            setTimeout(closeTTT, 800);
+            return;
+        }
+
+        setTimeout(() => {
+            let emptyIndices = tttState.map((v, i) => v === '' ? i : null).filter(v => v !== null);
+            if (emptyIndices.length > 0) {
+                let aiChoice = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+                tttState[aiChoice] = 'O';
+                renderTTT();
+                if (checkTTTWin('O')) {
+                    document.getElementById('ttt-status').innerText = '訪客贏了！他爽快地提出了問題。';
+                    setTimeout(closeTTT, 800);
+                }
+            }
+        }, 300);
+    }
+
+    function checkTTTWin(p) {
+        const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+        return wins.some(w => w.every(i => tttState[i] === p));
+    }
+
+    function closeTTT() {
+        document.getElementById('mini-game-modal').classList.remove('active');
+    }
+
+    /* -------------------------------------------------------------------------
+       EASTER EGG & DICE
+       ------------------------------------------------------------------------- */
+    let currentCheungAnswer = "";
+
+    function triggerCheungQuestion() {
+        document.getElementById('cheung-modal').classList.add('active');
+
+        const isOddParity = Math.random() < 0.5;
+        const isEndBit = Math.random() < 0.5;
+        const sampleData = ["100", "1011", "110", "1001", "0110"][Math.floor(Math.random() * 5)];
+        
+        let countOnes = 0;
+        for (let char of sampleData) if (char === '1') countOnes++;
+
+        let neededBit = isOddParity ? ((countOnes % 2 === 0) ? '1' : '0') : ((countOnes % 2 === 1) ? '1' : '0');
+
+        currentCheungAnswer = isEndBit ? (sampleData + neededBit) : (neededBit + sampleData);
+
+        const qText = `「這是一條奇偶檢測題：數據原本為 <b>${sampleData}</b>，現在要進行 <b>${isOddParity ? '奇數檢測' : '偶數檢測'}</b>。<br/>
+                       如果以 <b>${isEndBit ? '尾端' : '首端'}</b> 為檢測位 (Check Bit)，請寫出加上檢測位後正確的完整數據數位串？」`;
+        
+        document.getElementById('cheung-question').innerHTML = qText;
+        document.getElementById('cheung-input').value = '';
+    }
+
+    function submitCheungAnswer() {
+        const userAns = document.getElementById('cheung-input').value.trim();
+        document.getElementById('cheung-modal').classList.remove('active');
+
+        if (userAns === currentCheungAnswer) {
+            triggerDiceRoll();
+        } else {
+            triggerFailure();
+        }
+    }
+
+    function triggerDiceRoll() {
+        document.getElementById('dice-modal').classList.add('active');
+
+        const roll = Math.floor(Math.random() * 6) + 1;
+        const diceIcons = ['🎲', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+        document.getElementById('dice-result-icon').innerText = diceIcons[roll];
+
+        const desc = document.getElementById('dice-desc');
+
+        if (roll >= 1 && roll <= 3) {
+            let diff = 10;
+            rewardProbs.D = 40;
+            rewardProbs.A += diff * (7 / 50);
+            rewardProbs.B += diff * (13 / 50);
+            rewardProbs.C += diff * (30 / 50);
+            desc.innerHTML = `你擲出了 <b>${roll}</b> 點！<br/>【幸運加成】結算時出現 <b>D 級</b> 的機率下調至 40%，其餘 A, B, C 機率按比例提升！`;
+        } else if (roll === 4 || roll === 5) {
+            const keys = ['A', 'B', 'C', 'D'];
+            const zeroKey = keys[Math.floor(Math.random() * keys.length)];
+            const origProb = rewardProbs[zeroKey];
+            rewardProbs[zeroKey] = 0;
+            const share = origProb / 3;
+            keys.forEach(k => { if (k !== zeroKey) rewardProbs[k] += share; });
+            desc.innerHTML = `你擲出了 <b>${roll}</b> 點！<br/>【奇蹟加成】英文字母 <b>${zeroKey}</b> 的出現機率降為 0%！其原本機率已平均轉移給其他字母！`;
+        } else if (roll === 6) {
+            rewardProbs.A = 30;
+            rewardProbs.B = 30;
+            rewardProbs.C = 20;
+            rewardProbs.D = 20;
+            desc.innerHTML = `你擲出了 <b>6 點大吉！</b><br/>【大偵探光環】A 級與 B 級出現機率大升至各 <b>30%</b>！`;
+        }
+    }
+
+    function closeDiceModal() {
+        document.getElementById('dice-modal').classList.remove('active');
+        userVisitorAnswers[currentVisitorIdx] = 999;
+
+        // Auto advance to next visitor or evaluate level completion directly
+        currentVisitorIdx++;
+        if (currentVisitorIdx < levelVisitors.length) {
+            renderVisitor();
+        } else {
+            evaluateLevelResult();
+        }
+    }
+
+    /* -------------------------------------------------------------------------
+       EVALUATION & ENDING
+       ------------------------------------------------------------------------- */
+    function evaluateLevelResult() {
+        let allCorrect = true;
+
+        levelVisitors.forEach((v, idx) => {
+            if (v.isMystery) {
+                if (userVisitorAnswers[idx] !== 999) allCorrect = false;
+            } else {
+                if (userVisitorAnswers[idx] !== v.checkId) allCorrect = false;
+            }
+        });
+
+        if (allCorrect) {
+            if (currentLevel < 3) {
+                alert(`恭喜！你成功通過第 ${currentLevel} 關！準備進入下一步偵查。`);
+                currentLevel++;
+                showScreen('dust-screen');
+                setupLevelDusting();
+            } else {
+                showFinalReward();
+            }
+        } else {
+            triggerFailure();
+        }
+    }
+
+    function triggerFailure() {
+        document.getElementById('fail-modal').classList.add('active');
+    }
+
+    function retryLevel() {
+        document.getElementById('fail-modal').classList.remove('active');
+        showScreen('dust-screen');
+        setupLevelDusting();
+    }
+
+    function showFinalReward() {
+        showScreen('reward-screen');
+
+        const rand = Math.random() * 100;
+        let cumulative = 0;
+        let finalGrade = 'D';
+
+        const keys = ['A', 'B', 'C', 'D'];
+        for (let k of keys) {
+            cumulative += rewardProbs[k];
+            if (rand <= cumulative) {
+                finalGrade = k;
+                break;
+            }
+        }
+
+        document.getElementById('final-grade').innerText = finalGrade;
+        document.getElementById('final-prob-info').innerHTML = 
+            `最終抽獎機率分佈： A: ${rewardProbs.A.toFixed(1)}% | B: ${rewardProbs.B.toFixed(1)}% | C: ${rewardProbs.C.toFixed(1)}% | D: ${rewardProbs.D.toFixed(1)}%`;
+    }
+
+    function resetGame() {
+        startGame();
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+</script>
+</body>
+</html>
