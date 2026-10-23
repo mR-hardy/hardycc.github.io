@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>黃金礦工：軟件知識大冒險</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #1a1a2e;
+            font-family: 'Segoe UI', Arial, "Microsoft JhengHei", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            color: #fff;
+        }
+
+        #game-container {
+            position: relative;
+            width: 1024px;
+            height: 768px;
+            background: linear-gradient(to bottom, #2b1055, #7597de, #110d24);
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 15, 30, 0.88);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+            transition: opacity 0.3s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-size: 44px;
+            color: #ffd700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.6), 3px 3px 0 #8b4513;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 32px;
+            color: #00ffff;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        p {
+            font-size: 20px;
+            line-height: 1.6;
+            max-width: 750px;
+            text-align: center;
+            margin-bottom: 25px;
+            color: #e0e0e0;
+        }
+
+        .btn {
+            background: linear-gradient(to bottom, #ff9900, #ff5500);
+            color: white;
+            font-size: 26px;
+            font-weight: bold;
+            padding: 15px 40px;
+            border: 3px solid #fff;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #993300, 0 10px 20px rgba(0,0,0,0.4);
+            transition: all 0.1s ease;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #993300, 0 5px 10px rgba(0,0,0,0.4);
+        }
+
+        /* HUD (避開 Safari 左上角按鈕) */
+        #hud {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            left: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .hud-card {
+            background: rgba(0, 0, 0, 0.65);
+            border: 2px solid #ffd700;
+            padding: 10px 20px;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+        }
+
+        .hud-target {
+            font-size: 22px;
+            color: #00ffcc;
+            background: rgba(20, 40, 60, 0.9);
+            border-color: #00ffcc;
+            padding: 10px 25px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 5px #00ffcc; }
+            50% { box-shadow: 0 0 20px #00ffcc; }
+            100% { box-shadow: 0 0 5px #00ffcc; }
+        }
+
+        /* 底部操作面板 & 實體點擊按鈕 */
+        #controls-panel {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 6;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .action-btn {
+            background: linear-gradient(to bottom, #00d2ff, #0066fe);
+            color: #fff;
+            font-size: 24px;
+            font-weight: bold;
+            padding: 14px 35px;
+            border: 3px solid #fff;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #0044aa, 0 8px 15px rgba(0,0,0,0.4);
+            transition: transform 0.05s ease;
+        }
+
+        .action-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0044aa;
+        }
+
+        /* 拉回加速專用按鈕 */
+        #pull-btn {
+            background: linear-gradient(to bottom, #ff3366, #cc0033);
+            box-shadow: 0 6px 0 #880022, 0 8px 15px rgba(0,0,0,0.4);
+            display: none;
+            animation: bounceBtn 0.4s infinite alternate;
+        }
+
+        #pull-btn:active {
+            box-shadow: 0 2px 0 #880022;
+            transform: scale(0.95);
+        }
+
+        @keyframes bounceBtn {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+
+        /* Quiz Modal */
+        .quiz-card {
+            background: #22254a;
+            border: 4px solid #ff3366;
+            border-radius: 20px;
+            padding: 30px;
+            width: 750px;
+            box-shadow: 0 0 30px rgba(255, 51, 102, 0.5);
+            text-align: left;
+        }
+
+        .quiz-title {
+            color: #ff3366;
+            font-size: 24px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .quiz-question {
+            font-size: 22px;
+            margin-bottom: 20px;
+            color: #ffffff;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: #333866;
+            border: 2px solid #555b9e;
+            color: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .option-btn:hover {
+            background: #444ab0;
+            border-color: #00ffff;
+        }
+
+        /* Gacha Section */
+        #gacha-result {
+            font-size: 120px;
+            font-weight: 900;
+            color: #ffd700;
+            text-shadow: 0 0 30px #ffd700, 5px 5px 0 #000;
+            margin: 20px 0;
+            animation: zoomIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .rate-table {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 12px 25px;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            gap: 20px;
+        }
+
+        /* 右下角標籤 */
+        .footer-tag {
+            position: absolute;
+            bottom: 12px;
+            right: 15px;
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.6);
+            font-weight: bold;
+            letter-spacing: 1px;
+            z-index: 15;
+            pointer-events: none;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 4px 12px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Canvas -->
+    <canvas id="canvas" width="1024" height="768"></canvas>
+
+    <!-- HUD Overlay -->
+    <div id="hud" class="hidden">
+        <div class="hud-card">關卡: <span id="hud-level">1</span>/5</div>
+        <div class="hud-card hud-target" id="hud-target">當前目標: 操作系統</div>
+        <div class="hud-card">分數: <span id="hud-score">0</span></div>
+        <div class="hud-card">時間: <span id="hud-timer">45</span>s</div>
+    </div>
+
+    <!-- 畫面控制按鈕區域 -->
+    <div id="controls-panel" class="hidden">
+        <button id="shoot-btn" class="action-btn" onclick="triggerShoot()">🎯 發射金鏟</button>
+        <button id="pull-btn" class="action-btn" onclick="triggerPullBoost()">⚡ 瘋狂點擊拉回！</button>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+        <h1>黃金礦工：軟件知識大冒險</h1>
+        <p>操控金鏟抓取正確的軟體寶藏！<br>
+        • <b>系統軟件</b>：操作系統 (OS)、驅動程式、實用程序。<br>
+        • <b>應用軟件</b>：文書處理、試算表、瀏覽器、會計軟件。<br>
+        抓抓抓！黎抓金礦咯<br>
+        抓取重物與大金礦時，請<b>點擊「瘋狂點擊拉回」按鈕</b>加快速度！</p>
+        <button class="btn" onclick="startGame()">開始冒險</button>
+    </div>
+
+    <!-- Level Modal -->
+    <div id="level-modal" class="overlay hidden">
+        <h2 id="level-title">第 1 關</h2>
+        <p id="level-desc">目標說明...</p>
+        <button class="btn" onclick="startLevel()">開始抓取</button>
+    </div>
+
+    <!-- Quiz Modal (Virus Gold) -->
+    <div id="quiz-modal" class="overlay hidden">
+        <div class="quiz-card">
+            <div class="quiz-title">⚠️ 觸發病毒金礦防禦機制！ (挑戰 <span id="quiz-progress">1</span>/3)</div>
+            <div class="quiz-question" id="quiz-q-text">問題內容...</div>
+            <div class="options-grid" id="quiz-options">
+                <!-- Options inserted by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- End Screen -->
+    <div id="end-screen" class="overlay hidden">
+        <h2>遊戲結束</h2>
+        <h1 style="font-size: 34px; color: #fff; margin: 15px 0;">知識是金，而都被抓光光了！</h1>
+        <p>最終總得分：<span id="final-score" style="color: #ffd700; font-weight: bold; font-size: 36px;">0</span> 分</p>
+        
+        <div id="gacha-section" style="display:none; flex-direction: column; align-items: center;">
+            <p id="gacha-eligible-text" style="color: #00ffcc; font-size: 20px;"></p>
+            <div class="rate-table" id="rate-display"></div>
+            <button class="btn" id="gacha-btn" onclick="drawGacha()">抽取英文字母</button>
+            <div id="gacha-result" class="hidden">A</div>
+        </div>
+        
+        <button class="btn" style="margin-top: 20px; font-size: 20px; padding: 10px 30px;" onclick="restartGame()">重新挑戰</button>
+    </div>
+
+    <!-- Footer Credit -->
+    <div class="footer-tag">哈地出品</div>
+</div>
+
+<script>
+// --- 題庫 (嚴格分類：防毒軟體為實用程序 Utility) ---
+const QUIZ_BANK = [
+    { q: "下列哪一項屬於操作系統（OS）的主要功能之一？", options: ["繪製3D動畫", "記憶體（RAM）管理", "編輯Excel表格", "阻擋所有病毒"], ans: 1 },
+    { q: "防毒軟體（Antivirus）在軟體分類中屬於哪一類？", options: ["實用程序 (Utility)", "應用軟件", "操作系統 (OS)", "驅動程式"], ans: 0 },
+    { q: "電腦中的「進程管理」（CPU調度）是由哪個部分負責的？", options: ["應用軟件", "操作系統", "防毒軟體", "顯示卡驅動"], ans: 1 },
+    { q: "下列哪一個選項「不屬於」操作系統？", options: ["Linux", "Android", "MS-DOS", "Google Chrome"], ans: 3 },
+    { q: "當你購買新印表機插入電腦時，需要安裝什麼才能讓 OS 認識它？", options: ["驅動程式", "會計軟件", "壓縮軟體", "網頁瀏覽器"], ans: 0 },
+    { q: "「驅動程式」的主要作用是什麼？", options: ["製作試算表", "讓操作系統與特定硬件溝通", "清理電腦中的垃圾檔案", "提供用戶打字介面"], ans: 1 },
+    { q: "進行「磁碟清理」與「檔案壓縮」的軟體屬於哪一種？", options: ["操作系統", "應用軟件", "實用程序 (Utility)", "硬件設備"], ans: 2 },
+    { q: "簡報軟體（PowerPoint）、試算表（Excel）屬於什麼軟體？", options: ["驅動程式", "系統軟件", "應用軟件", "操作系統"], ans: 2 },
+    { q: "操作系統中的 GUI 指的是什麼？", options: ["全域通訊介面", "用戶介面 (User Interface)", "遊戲升級組件", "圖形計算單元"], ans: 1 },
+    { q: "監控電腦 CPU 與記憶體使用率的「系統監察工具」屬於：", options: ["實用程序 (Utility)", "應用軟件", "高級驅動程式", "網絡瀏覽器"], ans: 0 },
+    { q: "專門幫用戶完成「會計計算與財務統計」的軟體屬於：", options: ["應用軟件", "實用程序", "操作系統", "驅動程式"], ans: 0 },
+    { q: "Unix 與 iOS 屬於以下哪種分類？", options: ["應用軟件", "操作系統", "驅動程式", "實用程序"], ans: 1 },
+    { q: "當硬件發生錯誤時，操作系統進行的「中斷與錯誤處理」屬於：", options: ["OS 的基本功能", "驅動程式的獨有功能", "應用軟件的特別功能", "防毒軟體的機制"], ans: 0 },
+    { q: "備份（Backup）工具能幫我們保護資料，它屬於：", options: ["實用程序 (Utility)", "操作系統核心", "應用軟件", "顯示卡驅動"], ans: 0 },
+    { q: "瀏覽器（如 Safari, Chrome）的主要用途是？", options: ["管理記憶體分配", "讓電腦連上顯示器", "幫用戶瀏覽網頁（應用軟件）", "清理磁碟空間"], ans: 2 }
+];
+
+// 關卡配置（確保：>=5個正確金礦, >=3個錯誤陷阱金礦, >=3個石頭）
+const LEVEL_CONFIGS = [
+    {
+        title: "第一關：操作系統 (OS)",
+        desc: "請抓取【操作系統】範例或其功能的金礦！<br><small>✅ 目標：Windows, Linux, iOS, Android, 記憶體管理, 進程管理, 用戶介面<br><b>⚠️ 注意：防毒軟體屬於實用程序，抓到會扣分！</b></small>",
+        targetName: "操作系統",
+        isTarget: (item) => item.cat === 'OS',
+        items: [
+            // 正確目標 (6個)
+            { text: "Windows 11", cat: 'OS', r: 42, w: 2.8, pts: 200 },
+            { text: "Linux", cat: 'OS', r: 32, w: 1.5, pts: 100 },
+            { text: "iOS", cat: 'OS', r: 28, w: 1.2, pts: 50 },
+            { text: "Android", cat: 'OS', r: 34, w: 1.6, pts: 120 },
+            { text: "記憶體管理", cat: 'OS', r: 40, w: 2.6, pts: 180 },
+            { text: "進程管理", cat: 'OS', r: 36, w: 2.0, pts: 140 },
+            // 錯誤陷阱 (3個)
+            { text: "Chrome 瀏覽器", cat: 'APP', r: 30, w: 1.4 },
+            { text: "防毒軟體", cat: 'UTL', r: 32, w: 1.5 },
+            { text: "顯卡驅動", cat: 'DRV', r: 35, w: 1.8 },
+            // 石頭 (3個)
+            { text: "小石頭", cat: 'ROC', r: 22, w: 2.5 },
+            { text: "石頭", cat: 'ROC', r: 32, w: 3.8 },
+            { text: "重石頭", cat: 'ROC', r: 42, w: 5.2 }
+        ]
+    },
+    {
+        title: "第二關：驅動程式 (Driver)",
+        desc: "請抓取負責【讓 OS 與硬件溝通】的驅動程式金礦！<br><small>✅ 目標：顯示卡驅動, 印表機驅動, 聲卡驅動, 網卡驅動, 主機板驅動</small>",
+        targetName: "驅動程式",
+        isTarget: (item) => item.cat === 'DRV',
+        items: [
+            // 正確目標 (5個)
+            { text: "顯示卡驅動", cat: 'DRV', r: 42, w: 2.8, pts: 200 },
+            { text: "印表機驅動", cat: 'DRV', r: 35, w: 1.8, pts: 130 },
+            { text: "聲卡驅動", cat: 'DRV', r: 28, w: 1.2, pts: 50 },
+            { text: "網卡驅動", cat: 'DRV', r: 32, w: 1.5, pts: 100 },
+            { text: "主機板驅動", cat: 'DRV', r: 38, w: 2.2, pts: 160 },
+            // 錯誤陷阱 (3個)
+            { text: "MS-DOS", cat: 'OS', r: 30, w: 1.4 },
+            { text: "Excel 試算表", cat: 'APP', r: 34, w: 1.7 },
+            { text: "磁碟清理", cat: 'UTL', r: 32, w: 1.5 },
+            // 石頭 (3個)
+            { text: "小石頭", cat: 'ROC', r: 22, w: 2.5 },
+            { text: "石頭", cat: 'ROC', r: 34, w: 4.0 },
+            { text: "重石頭", cat: 'ROC', r: 45, w: 5.5 }
+        ]
+    },
+    {
+        title: "第三關：實用程序 (Utility)",
+        desc: "請抓取維持系統健康與維護的【實用程序】！<br><small>✅ 目標：防毒軟體, 系統備份, 磁碟清理, 檔案壓縮, 系統監察</small>",
+        targetName: "實用程序",
+        isTarget: (item) => item.cat === 'UTL',
+        items: [
+            // 正確目標 (5個)
+            { text: "防毒軟件", cat: 'UTL', r: 38, w: 2.2, pts: 150 },
+            { text: "系統備份", cat: 'UTL', r: 42, w: 2.8, pts: 200 },
+            { text: "磁碟清理", cat: 'UTL', r: 32, w: 1.5, pts: 100 },
+            { text: "檔案壓縮", cat: 'UTL', r: 28, w: 1.2, pts: 50 },
+            { text: "系統監察", cat: 'UTL', r: 36, w: 1.9, pts: 130 },
+            // 錯誤陷阱 (3個)
+            { text: "macOS", cat: 'OS', r: 32, w: 1.4 },
+            { text: "繪圖軟體", cat: 'APP', r: 35, w: 1.8 },
+            { text: "音效卡驅動", cat: 'DRV', r: 30, w: 1.4 },
+            // 石頭 (3個)
+            { text: "小石頭", cat: 'ROC', r: 24, w: 2.8 },
+            { text: "石頭", cat: 'ROC', r: 32, w: 3.8 },
+            { text: "重石頭", cat: 'ROC', r: 44, w: 5.2 }
+        ]
+    },
+    {
+        title: "第四關：應用軟件 (Application)",
+        desc: "請抓取幫助用戶完成具體工作的【應用軟件】！<br><small>✅ 目標：文書處理, 試算表, 網頁瀏覽器, 會計軟件, 簡報軟體</small>",
+        targetName: "應用軟件",
+        isTarget: (item) => item.cat === 'APP',
+        items: [
+            // 正確目標 (5個)
+            { text: "文書處理", cat: 'APP', r: 40, w: 2.5, pts: 170 },
+            { text: "Excel 試算表", cat: 'APP', r: 38, w: 2.2, pts: 150 },
+            { text: "網頁瀏覽器", cat: 'APP', r: 32, w: 1.5, pts: 90 },
+            { text: "會計軟件", cat: 'APP', r: 42, w: 2.9, pts: 200 },
+            { text: "PowerPoint", cat: 'APP', r: 28, w: 1.2, pts: 50 },
+            // 錯誤陷阱 (3個)
+            { text: "檔案管理", cat: 'OS', r: 34, w: 1.6 },
+            { text: "藍芽驅動", cat: 'DRV', r: 30, w: 1.3 },
+            { text: "防毒程式", cat: 'UTL', r: 36, w: 2.0 },
+            // 石頭 (3個)
+            { text: "小石頭", cat: 'ROC', r: 22, w: 2.5 },
+            { text: "中石頭", cat: 'ROC', r: 33, w: 3.9 },
+            { text: "大石頭", cat: 'ROC', r: 45, w: 5.5 }
+        ]
+    },
+    {
+        title: "第五關：系統軟件大考驗 (自由發揮)",
+        desc: "終極大挑戰！請抓取所有的【系統軟件】（包括 OS、驅動程式、實用程序），避開應用軟件！",
+        targetName: "系統軟件",
+        isTarget: (item) => item.cat === 'OS' || item.cat === 'DRV' || item.cat === 'UTL',
+        items: [
+            // 正確目標 (6個)
+            { text: "Unix (OS)", cat: 'OS', r: 34, w: 1.7, pts: 110 },
+            { text: "顯卡驅動", cat: 'DRV', r: 42, w: 2.8, pts: 200 },
+            { text: "防毒軟件", cat: 'UTL', r: 38, w: 2.2, pts: 150 },
+            { text: "錯誤處理", cat: 'OS', r: 39, w: 2.4, pts: 160 },
+            { text: "系統備份", cat: 'UTL', r: 28, w: 1.2, pts: 50 },
+            { text: "印表驅動", cat: 'DRV', r: 32, w: 1.5, pts: 100 },
+            // 錯誤陷阱 (3個)
+            { text: "Word 文書", cat: 'APP', r: 38, w: 2.4 },
+            { text: "會計系統", cat: 'APP', r: 40, w: 2.8 },
+            { text: "遊戲軟體", cat: 'APP', r: 30, w: 1.4 },
+            // 石頭 (3個)
+            { text: "小石頭", cat: 'ROC', r: 24, w: 2.8 },
+            { text: "中石頭", cat: 'ROC', r: 34, w: 4.1 },
+            { text: "重石頭", cat: 'ROC', r: 46, w: 5.6 }
+        ]
+    }
+];
+
+// 抽卡原始比率
+let gachaRates = { A: 7, B: 13, C: 20, D: 25, E: 35 };
+
+// --- State Variables ---
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let gameState = 'START'; // START, INTRO, PLAYING, QUIZ, END
+let currentLevelIdx = 0;
+let score = 0;
+let levelTimeLeft = 45;
+let timerInterval = null;
+
+// 金鏟 (Hook)
+const hookBase = { x: 512, y: 70 };
+let hookAngle = 0;
+let hookAngleSpeed = 0.022;
+let hookLength = 40;
+let hookState = 'SWING'; // SWING, EXTEND, RETRACT
+let caughtItem = null;
+let pullBoost = 0;
+
+let gameItems = [];
+let floatingTexts = [];
+
+// Quiz Variables
+let currentQuizList = [];
+let quizStep = 0;
+let quizCorrectCount = 0;
+
+// --- Initialization & Loop ---
+window.addEventListener('load', () => {
+    requestAnimationFrame(gameLoop);
+});
+
+function startGame() {
+    score = 0;
+    currentLevelIdx = 0;
+    gachaRates = { A: 7, B: 13, C: 20, D: 25, E: 35 };
+    document.getElementById('start-screen').classList.add('hidden');
+    showLevelIntro();
+}
+
+function showLevelIntro() {
+    gameState = 'INTRO';
+    const cfg = LEVEL_CONFIGS[currentLevelIdx];
+    document.getElementById('level-title').innerText = cfg.title;
+    document.getElementById('level-desc').innerHTML = cfg.desc;
+    document.getElementById('level-modal').classList.remove('hidden');
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('controls-panel').classList.add('hidden');
+}
+
+function startLevel() {
+    document.getElementById('level-modal').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('controls-panel').classList.remove('hidden');
+    
+    // 更新 HUD
+    document.getElementById('hud-level').innerText = currentLevelIdx + 1;
+    document.getElementById('hud-target').innerText = `當前目標：抓取【${LEVEL_CONFIGS[currentLevelIdx].targetName}】`;
+    document.getElementById('hud-score').innerText = score;
+    
+    initLevelItems();
+    
+    // 重置鉤子狀態
+    hookAngle = 0;
+    hookLength = 40;
+    hookState = 'SWING';
+    caughtItem = null;
+    updateControlButtons();
+
+    // 計時器
+    levelTimeLeft = 45;
+    document.getElementById('hud-timer').innerText = levelTimeLeft;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        if (gameState === 'PLAYING') {
+            levelTimeLeft--;
+            document.getElementById('hud-timer').innerText = levelTimeLeft;
+            if (levelTimeLeft <= 0) {
+                endLevel();
+            }
+        }
+    }, 1000);
+
+    gameState = 'PLAYING';
+}
+
+function initLevelItems() {
+    gameItems = [];
+    const cfg = LEVEL_CONFIGS[currentLevelIdx];
+    let templateItems = [...cfg.items];
+    
+    // 33% 機率出現病毒金礦
+    if (Math.random() < 0.33) {
+        templateItems.push({ text: "病毒別抓", cat: 'VIRUS', r: 35, w: 2.2, isVirus: true });
+    }
+
+    const cols = 5;
+    const rows = 3;
+    const cellW = (canvas.width - 120) / cols;
+    const cellH = (canvas.height - 230) / rows;
+
+    let positions = [];
+    for(let r=0; r<rows; r++){
+        for(let c=0; c<cols; c++){
+            positions.push({
+                x: 70 + c * cellW + Math.random() * (cellW - 50),
+                y: 200 + r * cellH + Math.random() * (cellH - 50)
+            });
+        }
+    }
+    positions.sort(() => Math.random() - 0.5);
+
+    templateItems.forEach((item, idx) => {
+        if (idx < positions.length) {
+            gameItems.push({
+                ...item,
+                x: positions[idx].x,
+                y: positions[idx].y,
+                alive: true
+            });
+        }
+    });
+}
+
+// --- 控制按鈕邏輯 ---
+function triggerShoot() {
+    if (gameState === 'PLAYING' && hookState === 'SWING') {
+        hookState = 'EXTEND';
+        updateControlButtons();
+    }
+}
+
+function triggerPullBoost() {
+    if (gameState === 'PLAYING' && hookState === 'RETRACT') {
+        pullBoost += 0.9;
+        const hx = hookBase.x + Math.sin(hookAngle) * hookLength;
+        const hy = hookBase.y + Math.cos(hookAngle) * hookLength;
+        floatingTexts.push({
+            x: hx + (Math.random()*40-20), y: hy, text: "PUSH!", color: "#ffeb3b", scale: 1.2, alpha: 1, vy: -1.5
+        });
+    }
+}
+
+function updateControlButtons() {
+    const shootBtn = document.getElementById('shoot-btn');
+    const pullBtn = document.getElementById('pull-btn');
+
+    if (hookState === 'SWING') {
+        shootBtn.style.display = 'inline-block';
+        pullBtn.style.display = 'none';
+    } else if (hookState === 'RETRACT') {
+        shootBtn.style.display = 'none';
+        pullBtn.style.display = 'inline-block';
+    } else {
+        shootBtn.style.display = 'none';
+        pullBtn.style.display = 'none';
+    }
+}
+
+function endLevel() {
+    clearInterval(timerInterval);
+    if (currentLevelIdx < LEVEL_CONFIGS.length - 1) {
+        currentLevelIdx++;
+        showLevelIntro();
+    } else {
+        showEndGame();
+    }
+}
+
+function showEndGame() {
+    gameState = 'END';
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('controls-panel').classList.add('hidden');
+    document.getElementById('end-screen').classList.remove('hidden');
+    document.getElementById('final-score').innerText = score;
+
+    const gachaSection = document.getElementById('gacha-section');
+    const rateDisplay = document.getElementById('rate-display');
+    gachaSection.style.display = 'flex';
+    
+    // 總分門檻為 1500 分
+    if (score >= 1500) {
+        document.getElementById('gacha-eligible-text').innerText = "🎉 表現太棒了！總分達到 1500 分門檻！獲得 1 次抽取英文字母機會！";
+        document.getElementById('gacha-btn').classList.remove('hidden');
+        document.getElementById('gacha-result').classList.add('hidden');
+        
+        rateDisplay.innerHTML = `
+            <div>A級: <b>${gachaRates.A}%</b></div>
+            <div>B級: <b>${gachaRates.B}%</b></div>
+            <div>C級: <b>${gachaRates.C}%</b></div>
+            <div>D級: <b>${gachaRates.D}%</b></div>
+            <div>E級: <b>${gachaRates.E}%</b></div>
+        `;
+    } else {
+        document.getElementById('gacha-eligible-text').innerText = "🔒 總分未達 1500 分門檻，無法參與抽取英文字母。再接再厲！";
+        document.getElementById('gacha-btn').classList.add('hidden');
+        document.getElementById('gacha-result').classList.add('hidden');
+        rateDisplay.innerHTML = "";
+    }
+}
+
+function restartGame() {
+    document.getElementById('end-screen').classList.add('hidden');
+    startGame();
+}
+
+function drawGacha() {
+    document.getElementById('gacha-btn').classList.add('hidden');
+    
+    const rand = Math.random() * 100;
+    let cumulative = 0;
+    let letter = 'E';
+
+    const rates = [
+        { l: 'A', r: gachaRates.A },
+        { l: 'B', r: gachaRates.B },
+        { l: 'C', r: gachaRates.C },
+        { l: 'D', r: gachaRates.D },
+        { l: 'E', r: gachaRates.E }
+    ];
+
+    for (let item of rates) {
+        cumulative += item.r;
+        if (rand <= cumulative) {
+            letter = item.l;
+            break;
+        }
+    }
+
+    const resDiv = document.getElementById('gacha-result');
+    resDiv.innerText = letter;
+    resDiv.classList.remove('hidden');
+}
+
+// --- 病毒問答機制 ---
+function triggerVirusQuiz() {
+    gameState = 'QUIZ';
+    document.getElementById('controls-panel').classList.add('hidden');
+    const shuffled = [...QUIZ_BANK].sort(() => Math.random() - 0.5);
+    currentQuizList = shuffled.slice(0, 3);
+    quizStep = 0;
+    quizCorrectCount = 0;
+
+    showNextQuizQuestion();
+    document.getElementById('quiz-modal').classList.remove('hidden');
+}
+
+function showNextQuizQuestion() {
+    if (quizStep >= 3) {
+        finishQuiz();
+        return;
+    }
+
+    const qData = currentQuizList[quizStep];
+    document.getElementById('quiz-progress').innerText = quizStep + 1;
+    document.getElementById('quiz-q-text').innerText = qData.q;
+    
+    const optsContainer = document.getElementById('quiz-options');
+    optsContainer.innerHTML = '';
+    
+    qData.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = `${String.fromCharCode(65 + idx)}. ${optText}`;
+        btn.onclick = () => answerQuiz(idx === qData.ans);
+        optsContainer.appendChild(btn);
+    });
+}
+
+function answerQuiz(isCorrect) {
+    if (isCorrect) quizCorrectCount++;
+    quizStep++;
+    showNextQuizQuestion();
+}
+
+function finishQuiz() {
+    document.getElementById('quiz-modal').classList.add('hidden');
+    
+    if (quizCorrectCount === 3) {
+        gachaRates.A += 1;
+        gachaRates.B += 1;
+        gachaRates.C += 1;
+        gachaRates.D -= 1;
+        gachaRates.E -= 1;
+        alert(`🎯 恭喜全對！防禦成功！\n彩蛋獎勵：A、B、C 機率各提升 1%！\n當前機率 -> A:${gachaRates.A}%, B:${gachaRates.B}%, C:${gachaRates.C}%, D:${gachaRates.D}%, E:${gachaRates.E}%`);
+    } else {
+        alert(`❌ 答對 ${quizCorrectCount}/3 題。未取得機率提升彩蛋！`);
+    }
+
+    gameState = 'PLAYING';
+    document.getElementById('controls-panel').classList.remove('hidden');
+}
+
+// --- 物理更新與繪製 ---
+function gameLoop() {
+    update();
+    render();
+    requestAnimationFrame(gameLoop);
+}
+
+function update() {
+    if (gameState !== 'PLAYING') return;
+
+    // 擺動
+    if (hookState === 'SWING') {
+        hookAngle += hookAngleSpeed;
+        if (hookAngle > 1.1 || hookAngle < -1.1) {
+            hookAngleSpeed = -hookAngleSpeed;
+        }
+    } 
+    // 伸長
+    else if (hookState === 'EXTEND') {
+        hookLength += 8;
+        const hx = hookBase.x + Math.sin(hookAngle) * hookLength;
+        const hy = hookBase.y + Math.cos(hookAngle) * hookLength;
+
+        if (hx < 20 || hx > canvas.width - 20 || hy > canvas.height - 20) {
+            hookState = 'RETRACT';
+            updateControlButtons();
+        }
+
+        for (let item of gameItems) {
+            if (!item.alive) continue;
+            const dist = Math.hypot(hx - item.x, hy - item.y);
+            if (dist < item.r + 10) {
+                caughtItem = item;
+                item.alive = false;
+                hookState = 'RETRACT';
+                updateControlButtons();
+                break;
+            }
+        }
+    } 
+    // 拉回
+    else if (hookState === 'RETRACT') {
+        let weight = caughtItem ? caughtItem.w : 0.5;
+        let currentSpeed = (4.2 / weight) + pullBoost;
+        hookLength -= currentSpeed;
+        pullBoost *= 0.85;
+
+        if (caughtItem) {
+            caughtItem.x = hookBase.x + Math.sin(hookAngle) * hookLength;
+            caughtItem.y = hookBase.y + Math.cos(hookAngle) * hookLength;
+        }
+
+        if (hookLength <= 40) {
+            hookLength = 40;
+            hookState = 'SWING';
+            updateControlButtons();
+
+            if (caughtItem) {
+                processScoring(caughtItem);
+                caughtItem = null;
+            }
+        }
+    }
+
+    // 更新浮動文字
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        let ft = floatingTexts[i];
+        ft.y += ft.vy;
+        ft.alpha -= 0.02;
+        if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+    }
+}
+
+function processScoring(item) {
+    const cfg = LEVEL_CONFIGS[currentLevelIdx];
+
+    if (item.isVirus) {
+        score += 100;
+        addFloatingText(item.x, item.y, "+100 病毒特勤!", "#aa00ff");
+        triggerVirusQuiz();
+    } else if (item.cat === 'ROC') {
+        score += 10;
+        addFloatingText(item.x, item.y, "+10 石頭", "#aaaaaa");
+    } else if (cfg.isTarget(item)) {
+        let addPts = item.pts || 100;
+        score += addPts;
+        addFloatingText(item.x, item.y, `+${addPts} 正確！`, "#00ff00");
+    } else {
+        score = Math.max(0, score - 100);
+        addFloatingText(item.x, item.y, "-100 分類錯誤！", "#ff3333");
+    }
+
+    document.getElementById('hud-score').innerText = score;
+}
+
+function addFloatingText(x, y, text, color) {
+    floatingTexts.push({
+        x: x, y: y, text: text, color: color, scale: 1, alpha: 1, vy: -1.5
+    });
+}
+
+function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawBackground();
+
+    gameItems.forEach(item => {
+        if (item.alive || item === caughtItem) {
+            drawMiningItem(item);
+        }
+    });
+
+    drawHook();
+    drawMiner();
+
+    floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = ft.alpha;
+        ctx.font = 'bold 24px Arial';
+        ctx.fillStyle = ft.color;
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+    });
+}
+
+function drawBackground() {
+    ctx.fillStyle = '#3a2312';
+    ctx.fillRect(0, 0, canvas.width, 100);
+
+    ctx.fillStyle = '#8b4513';
+    ctx.fillRect(0, 90, canvas.width, 15);
+
+    let grad = ctx.createLinearGradient(0, 105, 0, canvas.height);
+    grad.addColorStop(0, '#1c130b');
+    grad.addColorStop(1, '#080503');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 105, canvas.width, canvas.height - 105);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    for(let i=0; i<20; i++) {
+        ctx.beginPath();
+        ctx.arc((i*73)%canvas.width, 120 + (i*37)%(canvas.height-150), (i%3)+1, 0, Math.PI*2);
+        ctx.fill();
+    }
+}
+
+function drawMiner() {
+    ctx.save();
+    ctx.translate(hookBase.x, hookBase.y - 20);
+
+    ctx.fillStyle = '#555';
+    ctx.fillRect(-35, 0, 70, 20);
+
+    ctx.fillStyle = '#ffcc00';
+    ctx.beginPath();
+    ctx.arc(0, -15, 14, Math.PI, 0);
+    ctx.fill();
+
+    ctx.fillStyle = '#3366cc';
+    ctx.fillRect(-10, -15, 20, 15);
+
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(-4, -20, 3, 0, Math.PI*2);
+    ctx.arc(4, -20, 3, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(-3, -20, 1.5, 0, Math.PI*2);
+    ctx.arc(5, -20, 1.5, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawHook() {
+    const hx = hookBase.x + Math.sin(hookAngle) * hookLength;
+    const hy = hookBase.y + Math.cos(hookAngle) * hookLength;
+
+    ctx.beginPath();
+    ctx.moveTo(hookBase.x, hookBase.y);
+    ctx.lineTo(hx, hy);
+    ctx.strokeStyle = '#d4af37';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(-hookAngle);
+
+    ctx.strokeStyle = '#c0c0c0';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+
+    ctx.beginPath();
+    ctx.arc(-10, 10, 12, Math.PI * 0.5, Math.PI * 1.5, true);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(10, 10, 12, Math.PI * 0.5, Math.PI * 1.5, false);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawMiningItem(item) {
+    ctx.save();
+    ctx.translate(item.x, item.y);
+
+    if (item.isVirus) {
+        ctx.beginPath();
+        ctx.arc(0, 0, item.r, 0, Math.PI * 2);
+        let grad = ctx.createRadialGradient(-item.r*0.3, -item.r*0.3, 2, 0, 0, item.r);
+        grad.addColorStop(0, '#a855f7');
+        grad.addColorStop(0.7, '#4c1d95');
+        grad.addColorStop(1, '#000000');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+    } else if (item.cat === 'ROC') {
+        ctx.beginPath();
+        ctx.arc(0, 0, item.r, 0, Math.PI * 2);
+        let grad = ctx.createRadialGradient(-item.r*0.3, -item.r*0.3, 2, 0, 0, item.r);
+        grad.addColorStop(0, '#9ca3af');
+        grad.addColorStop(1, '#374151');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = '#1f2937';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, item.r, 0, Math.PI * 2);
+        let grad = ctx.createRadialGradient(-item.r*0.3, -item.r*0.3, 2, 0, 0, item.r);
+        grad.addColorStop(0, '#fffbeb');
+        grad.addColorStop(0.3, '#fde047');
+        grad.addColorStop(0.8, '#ca8a04');
+        grad.addColorStop(1, '#854d0e');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    ctx.fillStyle = item.isVirus ? '#ffcc00' : (item.cat === 'ROC' ? '#ffffff' : '#000000');
+    ctx.font = `bold ${Math.max(12, item.r * 0.42)}px Microsoft JhengHei, Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(item.text, 0, 0);
+
+    ctx.restore();
+}
+</script>
+</body>
+</html>
