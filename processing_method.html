@@ -1,0 +1,3222 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>處理4兵衛 (iPad 觸控優化版)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0a0f1d;
+      --panel-bg: #11182c;
+      --panel-inner: #0b1120;
+      --ice-blue: #64d2ff;
+      --accent-cyan: #38efef;
+      --mint-green: #34d399;
+      --silver-gray: #cbd5e1;
+      --border-outer: #243254;
+      --border-active: #64d2ff;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --highlight: #7dd3fc;
+      --alert-pink: #f43f5e;
+      --soft-purple: #818cf8;
+      --soft-purple-bg: #1e1b4b;
+      --badge-gold: #fcd34d;
+      --touch-min: 44px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(#1e293b 1px, transparent 1px),
+        linear-gradient(180deg, #0b1329 0%, #070b16 100%);
+      background-size: 24px 24px, 100% 100%;
+      color: var(--text-main);
+      font-family: 'Noto Sans TC', sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      scroll-behavior: smooth;
+    }
+
+    /* 頂層外圍框架：預留 iPad 頂部 Safe Area 及左上角全螢幕按鈕空間 */
+    .app-container {
+      width: 100%;
+      max-width: 1024px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px 18px 120px 18px; /* 底部預留固定導覽列空間 */
+    }
+
+    .pixel-box {
+      border: 3px solid var(--border-outer);
+      box-shadow: 
+        inset 1px 1px 0px rgba(255,255,255,0.08),
+        inset -1px -1px 0px rgba(0,0,0,0.6),
+        0 6px 16px rgba(0,0,0,0.4);
+      background: var(--panel-bg);
+    }
+
+    /* 頁首區：Safari 全螢幕按鈕避讓（左邊內縮 58px） */
+    header {
+      padding-left: 58px;
+      padding-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .title-group h1 {
+      font-family: 'DotGothic16', monospace;
+      font-size: 24px;
+      color: var(--ice-blue);
+      letter-spacing: 1px;
+      text-shadow: 0 0 14px rgba(100,210,255,0.3);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      line-height: 1.3;
+    }
+
+    .title-group p {
+      font-size: 13.5px;
+      color: var(--text-dim);
+      margin-top: 5px;
+      line-height: 1.45;
+    }
+
+    .score-badge {
+      font-family: 'DotGothic16', monospace;
+      background: #0f172a;
+      border: 2px solid var(--ice-blue);
+      color: var(--ice-blue);
+      padding: 8px 14px;
+      font-size: 14px;
+      box-shadow: 2px 2px 0 #000;
+      white-space: nowrap;
+      min-height: var(--touch-min);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 觸控手勢提示條 (一次性，學生可關閉) */
+    .touch-hint-banner {
+      background: linear-gradient(90deg, #0e1e38 0%, #16284a 100%);
+      border: 2px solid var(--accent-cyan);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-radius: 4px;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .touch-hint-text {
+      font-size: 13.5px;
+      color: #e0f2fe;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.4;
+    }
+
+    .btn-dismiss-hint {
+      font-family: 'DotGothic16', monospace;
+      background: #0a1324;
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-size: 13px;
+      min-height: 36px;
+      padding: 0 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 2px 2px 0 #000;
+      transition: transform 0.08s, background 0.08s;
+      flex-shrink: 0;
+    }
+
+    .btn-dismiss-hint:active {
+      transform: translate(2px, 2px);
+      background: #122846;
+    }
+
+    /* 模式切換主列 (左右滑動輪播區塊 + 左右大按鈕) */
+    .modes-slider-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .nav-arrow-btn {
+      width: 48px;
+      height: 64px;
+      background: #111e3c;
+      border: 2px solid #283e6d;
+      color: var(--ice-blue);
+      font-size: 20px;
+      font-family: 'DotGothic16', monospace;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #000;
+      flex-shrink: 0;
+      transition: transform 0.08s, background 0.08s, border-color 0.08s;
+      min-width: 44px;
+    }
+
+    .nav-arrow-btn:active {
+      transform: translate(2px, 2px);
+      background: #1d315f;
+      border-color: var(--ice-blue);
+    }
+
+    .modes-nav {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      flex: 1;
+      width: 100%;
+    }
+
+    .mode-btn {
+      background: #111a33;
+      border: 3px solid #22325c;
+      padding: 10px 8px;
+      cursor: pointer;
+      text-align: center;
+      color: var(--text-main);
+      transition: transform 0.08s, border-color 0.08s, background-color 0.08s;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 0 #070b16;
+      min-height: 68px;
+    }
+
+    .mode-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #070b16;
+      background: #192b57;
+    }
+
+    .mode-btn.active {
+      border-color: var(--ice-blue);
+      background: #18274d;
+      box-shadow: 0 0 16px rgba(100, 210, 255, 0.25), 0 4px 0 #070b16;
+    }
+
+    .mode-btn .mode-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .mode-btn .btn-tags-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn .status-tag {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text-dim);
+      font-family: 'DotGothic16', monospace;
+    }
+
+    .mode-btn .mini-badge-tag {
+      font-size: 10.5px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: #091122;
+      border: 1px solid #1e2c4c;
+      color: #64748b;
+      font-family: 'DotGothic16', monospace;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .mode-btn .mini-badge-tag.unlocked {
+      background: rgba(56, 239, 239, 0.12);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: 0 0 6px rgba(56, 239, 239, 0.25);
+    }
+
+    .mode-btn.dialogue-done .status-tag {
+      background: rgba(100, 210, 255, 0.15);
+      color: var(--ice-blue);
+      border: 1px solid var(--ice-blue);
+    }
+
+    .mode-btn.solved .status-tag {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--mint-green);
+      border: 1px solid var(--mint-green);
+    }
+
+    /* 主模擬面板 */
+    .sim-panel {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sim-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sim-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sim-heading h2 {
+      font-family: 'DotGothic16', monospace;
+      font-size: 21px;
+      color: var(--ice-blue);
+    }
+
+    .sim-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 觸控優化像素按鈕 (保證 >= 44px 觸控高) */
+    .btn-pixel {
+      font-family: 'DotGothic16', monospace;
+      padding: 8px 16px;
+      font-size: 14px;
+      min-height: var(--touch-min);
+      background: #162444;
+      color: var(--ice-blue);
+      border: 2px solid var(--ice-blue);
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s, background 0.08s, border-color 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn-pixel:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+      background: #233766;
+    }
+
+    .btn-pixel.secondary {
+      background: #101828;
+      border-color: #3b4d75;
+      color: var(--text-dim);
+    }
+
+    .btn-pixel.secondary:active {
+      background: #1b2842;
+      color: #fff;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 240px;
+      background: #080d1a;
+      border: 2px solid #1e2c4c;
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.85);
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: pan-x; /* 允許畫布區域做左右滑動手勢 */
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .sim-status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0b1222;
+      padding: 10px 14px;
+      border-left: 4px solid var(--ice-blue);
+      font-size: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sim-step-text {
+      color: #e2e8f0;
+      font-weight: 500;
+      flex: 1;
+      min-width: 240px;
+      line-height: 1.45;
+    }
+
+    .progress-track-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-bar-bg {
+      width: 160px;
+      height: 14px;
+      background: #060a14;
+      border: 1px solid #1e293b;
+      position: relative;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--ice-blue);
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    .node-pin {
+      position: absolute;
+      top: -3px;
+      width: 4px;
+      height: 18px;
+      background: #475569;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .node-pin.done {
+      background: var(--mint-green);
+      box-shadow: 0 0 6px var(--mint-green);
+    }
+
+    .node-pin-label {
+      font-family: 'DotGothic16', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* 角色通訊頻道面板 (角色對話分支互動層) */
+    .comm-channel-panel {
+      background: #0a1122;
+      border: 2px solid var(--ice-blue);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeIn 0.25s ease-out;
+      box-shadow: inset 0 0 16px rgba(100, 210, 255, 0.08);
+      scroll-margin-top: 16px;
+    }
+
+    .comm-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dashed #1e2e4e;
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .comm-header-title {
+      font-family: 'DotGothic16', monospace;
+      font-size: 14px;
+      color: var(--ice-blue);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .comm-node-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-family: 'DotGothic16', monospace;
+    }
+
+    .node-pill {
+      background: #111e38;
+      border: 1px solid #23375e;
+      color: var(--text-dim);
+      padding: 3px 8px;
+      border-radius: 2px;
+    }
+
+    .node-pill.active {
+      border-color: var(--ice-blue);
+      color: var(--ice-blue);
+    }
+
+    .node-pill.completed {
+      border-color: var(--mint-green);
+      color: var(--mint-green);
+    }
+
+    .comm-main-body {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .comm-avatar-box {
+      width: 82px;
+      min-height: 78px;
+      padding: 6px 2px;
+      background: #0f1a33;
+      border: 2px solid var(--ice-blue);
+      box-shadow: 2px 2px 0 #000;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .comm-avatar-canvas {
+      width: 44px;
+      height: 44px;
+      image-rendering: pixelated;
+    }
+
+    .comm-avatar-name {
+      font-family: 'DotGothic16', monospace;
+      font-size: 11px;
+      color: var(--ice-blue);
+      margin-top: 4px;
+      text-align: center;
+      line-height: 1.25;
+      word-break: break-word;
+      max-width: 76px;
+    }
+
+    .comm-speech-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .comm-bubble {
+      background: #111a33;
+      border: 2px solid #22355c;
+      padding: 12px 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      position: relative;
+      color: #f8fafc;
+    }
+
+    .comm-bubble::before {
+      content: '';
+      position: absolute;
+      left: -8px;
+      top: 18px;
+      border-width: 6px 8px 6px 0;
+      border-style: solid;
+      border-color: transparent #22355c transparent transparent;
+    }
+
+    .comm-reply-feedback {
+      padding: 10px 14px;
+      border-left: 3px solid;
+      font-size: 14px;
+      line-height: 1.45;
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .comm-reply-feedback.show {
+      display: block;
+    }
+
+    .comm-reply-feedback.correct {
+      background: #0b221a;
+      border-color: var(--mint-green);
+      color: #a7f3d0;
+    }
+
+    .comm-reply-feedback.hint {
+      background: var(--soft-purple-bg);
+      border-color: var(--soft-purple);
+      color: #c7d2fe;
+    }
+
+    .comm-options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    /* 對話選項：大觸控區塊 + 點擊 pressed 回饋 */
+    .comm-opt-btn {
+      background: #131f3b;
+      border: 2px solid #243a68;
+      color: var(--text-main);
+      padding: 12px 14px;
+      font-size: 14.5px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 2px 2px 0 #000;
+      transition: transform 0.08s, background 0.08s, border-color 0.08s;
+      min-height: 52px;
+      line-height: 1.4;
+    }
+
+    .comm-opt-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+      background: #1c2e56;
+      border-color: var(--ice-blue);
+    }
+
+    .comm-opt-btn .opt-badge {
+      font-family: 'DotGothic16', monospace;
+      background: #1c2b4e;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid #334b7a;
+      color: var(--ice-blue);
+      font-size: 14px;
+    }
+
+    .comm-opt-btn.chosen-correct {
+      background: #0f2c22 !important;
+      border-color: var(--mint-green) !important;
+      color: #a7f3d0 !important;
+    }
+
+    .comm-opt-btn.chosen-hint {
+      background: var(--soft-purple-bg) !important;
+      border-color: var(--soft-purple) !important;
+      color: #c7d2fe !important;
+    }
+
+    .comm-opt-btn:disabled {
+      cursor: default;
+      opacity: 0.95;
+    }
+
+    .comm-footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    /* 內嵌解鎖徽章卡片 */
+    .badge-inline-card {
+      width: 100%;
+      background: linear-gradient(135deg, #0a1832 0%, #0d2242 100%);
+      border: 2px solid var(--accent-cyan);
+      box-shadow: inset 0 0 16px rgba(56, 239, 239, 0.12), 0 4px 12px rgba(0,0,0,0.4);
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      animation: popBadge 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    .badge-inline-card .badge-icon-box {
+      width: 60px;
+      height: 60px;
+      background: #081124;
+      border: 2px solid var(--accent-cyan);
+      box-shadow: 2px 2px 0 #000;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .badge-inline-card .badge-icon-canvas {
+      width: 48px;
+      height: 48px;
+      image-rendering: pixelated;
+    }
+
+    .badge-inline-card .badge-text-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .badge-inline-card .badge-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge-inline-card .badge-tip-tag {
+      font-family: 'DotGothic16', monospace;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      background: #08213b;
+      padding: 2px 6px;
+      border: 1px solid var(--accent-cyan);
+    }
+
+    .badge-inline-card .badge-unlocked-status {
+      font-family: 'DotGothic16', monospace;
+      font-size: 12px;
+      color: var(--mint-green);
+      background: #064e3b;
+      padding: 2px 8px;
+      border: 1px solid var(--mint-green);
+      box-shadow: 1px 1px 0 #000;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge-inline-card .badge-main-title {
+      font-family: 'DotGothic16', monospace;
+      font-size: 15px;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-inline-card .badge-main-title span.badge-spec-name {
+      color: var(--ice-blue);
+      font-size: 16px;
+    }
+
+    .badge-inline-card .badge-desc-text {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    /* 知識重點網格 */
+    .key-points-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr;
+      gap: 12px;
+    }
+
+    .points-card {
+      background: #0e162a;
+      border: 2px solid #1c2b4c;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .points-card strong {
+      color: var(--ice-blue);
+    }
+
+    .compare-summary {
+      background: #0c1324;
+      border: 2px dashed #22355c;
+      padding: 12px 14px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      line-height: 1.45;
+    }
+
+    .compare-tag {
+      color: var(--mint-green);
+      font-weight: 700;
+    }
+
+    /* 徽章總覽區域 */
+    .badges-overview-section {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #0e162b;
+      scroll-margin-top: 16px;
+    }
+
+    .badges-overview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badges-overview-title {
+      font-family: 'DotGothic16', monospace;
+      font-size: 16px;
+      color: var(--ice-blue);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .badge-card {
+      background: #0a1122;
+      border: 2px solid #1f2d4e;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      box-shadow: 2px 2px 0 #000;
+      position: relative;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .badge-card.unlocked {
+      border-color: var(--ice-blue);
+      background: #101c38;
+      box-shadow: 0 0 12px rgba(100, 210, 255, 0.15), 2px 2px 0 #000;
+    }
+
+    .badge-card-icon-box {
+      width: 54px;
+      height: 54px;
+      background: #070d1a;
+      border: 2px solid #233458;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .badge-card.unlocked .badge-card-icon-box {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 8px rgba(56, 239, 239, 0.25);
+    }
+
+    .badge-card-canvas {
+      width: 44px;
+      height: 44px;
+      image-rendering: pixelated;
+    }
+
+    .badge-card-name {
+      font-family: 'DotGothic16', monospace;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+
+    .badge-card.unlocked .badge-card-name {
+      color: var(--ice-blue);
+    }
+
+    .badge-card-status-pill {
+      font-family: 'DotGothic16', monospace;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 2px;
+      background: #111a30;
+      border: 1px solid #25365e;
+      color: #64748b;
+    }
+
+    .badge-card.unlocked .badge-card-status-pill {
+      background: #064e3b;
+      border-color: var(--mint-green);
+      color: #a7f3d0;
+    }
+
+    .badge-card-desc {
+      font-size: 12px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      text-align: left;
+      background: #091224;
+      padding: 8px;
+      border: 1px solid #1a284a;
+      width: 100%;
+      min-height: 68px;
+    }
+
+    .badge-card:not(.unlocked) .badge-card-desc {
+      color: #64748b;
+      font-style: italic;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    /* 評測答題區 */
+    .quiz-section {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #10172c;
+      position: relative;
+      scroll-margin-top: 16px;
+    }
+
+    .quiz-locked-mask {
+      display: none;
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(10, 16, 32, 0.9);
+      z-index: 20;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .quiz-locked-mask.show {
+      display: flex;
+    }
+
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .quiz-q-num {
+      font-family: 'DotGothic16', monospace;
+      color: var(--ice-blue);
+      font-size: 15px;
+    }
+
+    .quiz-stem {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #ffffff;
+      padding: 2px 0;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* MC 選擇題大按鈕 */
+    .opt-btn {
+      background: #131e38;
+      border: 2px solid #22355c;
+      color: var(--text-main);
+      padding: 14px 16px;
+      font-size: 14.5px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 2px 2px 0 #000;
+      transition: transform 0.08s, background 0.08s, border-color 0.08s;
+      min-height: 56px;
+      line-height: 1.4;
+    }
+
+    .opt-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+      background: #1d2c50;
+      border-color: var(--ice-blue);
+    }
+
+    .opt-btn .opt-badge {
+      font-family: 'DotGothic16', monospace;
+      background: #1b294b;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid #334873;
+      font-size: 14px;
+    }
+
+    .opt-btn.correct {
+      background: #0f2c22 !important;
+      border-color: var(--mint-green) !important;
+      color: #a7f3d0 !important;
+    }
+
+    .opt-btn.wrong {
+      background: #34121d !important;
+      border-color: var(--alert-pink) !important;
+      color: #fecdd3 !important;
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+      opacity: 0.95;
+    }
+
+    .feedback-box {
+      display: none;
+      padding: 14px;
+      border: 2px solid;
+      background: #0a1122;
+      font-size: 14px;
+      line-height: 1.55;
+      animation: fadeIn 0.2s ease-in;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.is-correct {
+      border-color: var(--mint-green);
+    }
+
+    .feedback-box.is-wrong {
+      border-color: var(--alert-pink);
+    }
+
+    .feedback-title {
+      font-family: 'DotGothic16', monospace;
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .feedback-box.is-correct .feedback-title {
+      color: var(--mint-green);
+    }
+
+    .feedback-box.is-wrong .feedback-title {
+      color: var(--alert-pink);
+    }
+
+    .feedback-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 懸浮底部觸控導覽列 (iPad Touch Bar) */
+    .fixed-touch-navbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10, 16, 32, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 2px solid var(--border-outer);
+      padding: 8px 14px env(safe-area-inset-bottom, 8px) 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 85;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.5);
+    }
+
+    .navbar-left, .navbar-center, .navbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .navbar-center {
+      flex: 1;
+      justify-content: center;
+      font-family: 'DotGothic16', monospace;
+      font-size: 13px;
+      color: var(--ice-blue);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 4px;
+    }
+
+    .nav-touch-btn {
+      font-family: 'DotGothic16', monospace;
+      min-height: var(--touch-min);
+      padding: 0 14px;
+      font-size: 13.5px;
+      background: #131e3a;
+      border: 2px solid #29406f;
+      color: var(--text-main);
+      box-shadow: 2px 2px 0 #000;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s, background 0.08s, border-color 0.08s;
+      white-space: nowrap;
+    }
+
+    .nav-touch-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+      background: #1f315e;
+      border-color: var(--ice-blue);
+    }
+
+    .nav-touch-btn.accent {
+      background: #0f2c42;
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .nav-touch-btn.accent:active {
+      background: #184464;
+    }
+
+    /* 右下角品牌標籤：提升底邊距，直向/橫向均不遮擋固定列或評測區 */
+    .brand-mark {
+      position: fixed;
+      right: 14px;
+      bottom: 64px; /* 避開底部導覽列 */
+      font-family: 'DotGothic16', monospace;
+      font-size: 12px;
+      color: #94a3b8;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #223254;
+      padding: 3px 8px;
+      box-shadow: 1px 1px 0 #000;
+      pointer-events: none;
+      z-index: 80;
+    }
+
+    /* 彈出 Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(5, 9, 18, 0.88);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 480px;
+      padding: 24px;
+      text-align: center;
+      background: #111a33;
+      border: 3px solid var(--ice-blue);
+      box-shadow: 0 0 32px rgba(100, 210, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .modal-box h2 {
+      font-family: 'DotGothic16', monospace;
+      font-size: 26px;
+      color: var(--ice-blue);
+    }
+
+    .modal-score {
+      font-family: 'DotGothic16', monospace;
+      font-size: 30px;
+      color: var(--mint-green);
+      background: #0b1224;
+      padding: 8px 24px;
+      border: 2px dashed #24355a;
+    }
+
+    .badge-modal-box {
+      width: 100%;
+      max-width: 460px;
+      background: #0e1832;
+      border: 3px solid var(--accent-cyan);
+      box-shadow: 0 0 36px rgba(56, 239, 239, 0.35);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+      animation: popBadge 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    .badge-modal-tip {
+      font-family: 'DotGothic16', monospace;
+      font-size: 13px;
+      color: var(--accent-cyan);
+      background: #09223a;
+      padding: 3px 10px;
+      border: 1px solid var(--accent-cyan);
+    }
+
+    .badge-modal-icon-wrap {
+      width: 72px;
+      height: 72px;
+      background: #060c18;
+      border: 3px solid var(--accent-cyan);
+      box-shadow: 0 0 16px rgba(56, 239, 239, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    .badge-modal-icon-canvas {
+      width: 58px;
+      height: 58px;
+      image-rendering: pixelated;
+    }
+
+    .badge-modal-title {
+      font-family: 'DotGothic16', monospace;
+      font-size: 20px;
+      color: #f1f5f9;
+    }
+
+    .badge-modal-sub {
+      font-family: 'DotGothic16', monospace;
+      font-size: 17px;
+      color: var(--ice-blue);
+    }
+
+    .badge-modal-copy {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      background: #0a1122;
+      padding: 12px 14px;
+      border: 1px solid #1e2c4c;
+      text-align: left;
+    }
+
+    .badge-modal-status-tag {
+      font-family: 'DotGothic16', monospace;
+      font-size: 13px;
+      color: var(--mint-green);
+      background: #064e3b;
+      padding: 4px 14px;
+      border: 1px solid var(--mint-green);
+      box-shadow: 2px 2px 0 #000;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popBadge {
+      0% { opacity: 0; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* iPad 直向及小螢幕適配 */
+    @media (max-width: 820px) {
+      .app-container {
+        padding: 12px 12px 110px 12px;
+      }
+      header {
+        padding-left: 56px;
+      }
+      .modes-nav {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .badges-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+      .key-points-grid {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrapper {
+        height: 220px;
+      }
+      .comm-main-body {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .comm-avatar-box {
+        align-self: flex-start;
+      }
+      .badge-inline-card {
+        flex-direction: column;
+        text-align: center;
+      }
+      .badge-inline-card .badge-header-row {
+        justify-content: center;
+      }
+      .navbar-center {
+        display: none; /* 小空間讓出給導覽按鈕 */
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container" id="topAnchor">
+    <!-- 頁首：保留左上角避讓空間 -->
+    <header>
+      <div class="title-group">
+        <h1><span>🖥️</span> 處理4兵衛</h1>
+        <p>點選處理方式並觀看動畫，在對話分支中做出關鍵決策，解鎖專屬像素徽章並完成挑戰！</p>
+      </div>
+      <div class="score-badge" id="scoreIndicator">進度: 0 / 4 | 得分: 0</div>
+    </header>
+
+    <!-- 一次性觸控提示條 (學生可關閉) -->
+    <div class="touch-hint-banner" id="touchHintBanner">
+      <div class="touch-hint-text">
+        <span>👆</span>
+        <span><strong>觸控操作提示：</strong>可上下滑動瀏覽全文，左右滑動切換四種方式，也可點擊下方按鈕前進。</span>
+      </div>
+      <button class="btn-dismiss-hint" onclick="dismissTouchHint()">✕ 知道了</button>
+    </div>
+
+    <!-- 模式選擇滑動切換列 (含大型上一項與下一項按鈕) -->
+    <div class="modes-slider-wrapper">
+      <button class="nav-arrow-btn" onclick="navigateMode(-1)" title="切換上一種方式" aria-label="上一種方式">◀</button>
+
+      <nav class="modes-nav" id="modesNavGrid" aria-label="處理方式選擇">
+        <button class="mode-btn active" id="btn-batch" onclick="selectMode('batch')">
+          <span class="mode-title">成批工作處理</span>
+          <div class="btn-tags-row">
+            <span class="status-tag" id="tag-batch">未作答</span>
+            <span class="mini-badge-tag" id="mini-badge-batch">🔒 尚未解鎖</span>
+          </div>
+        </button>
+        <button class="mode-btn" id="btn-realtime" onclick="selectMode('realtime')">
+          <span class="mode-title">實時處理</span>
+          <div class="btn-tags-row">
+            <span class="status-tag" id="tag-realtime">未作答</span>
+            <span class="mini-badge-tag" id="mini-badge-realtime">🔒 尚未解鎖</span>
+          </div>
+        </button>
+        <button class="mode-btn" id="btn-parallel" onclick="selectMode('parallel')">
+          <span class="mode-title">並行式處理</span>
+          <div class="btn-tags-row">
+            <span class="status-tag" id="tag-parallel">未作答</span>
+            <span class="mini-badge-tag" id="mini-badge-parallel">🔒 尚未解鎖</span>
+          </div>
+        </button>
+        <button class="mode-btn" id="btn-distributed" onclick="selectMode('distributed')">
+          <span class="mode-title">分布式處理</span>
+          <div class="btn-tags-row">
+            <span class="status-tag" id="tag-distributed">未作答</span>
+            <span class="mini-badge-tag" id="mini-badge-distributed">🔒 尚未解鎖</span>
+          </div>
+        </button>
+      </nav>
+
+      <button class="nav-arrow-btn" onclick="navigateMode(1)" title="切換下一種方式" aria-label="下一種方式">▶</button>
+    </div>
+
+    <!-- 主模擬及動畫區 -->
+    <main class="sim-panel pixel-box" id="simSection">
+      <div class="sim-top-bar">
+        <div class="sim-heading">
+          <span style="font-size:20px;">⚡</span>
+          <h2 id="currentModeLabel">成批工作處理</h2>
+        </div>
+        <div class="sim-actions">
+          <button class="btn-pixel secondary" id="btnToggleHint" onclick="toggleDialogueHint()">
+            <span>💡</span> 對話提示
+          </button>
+          <button class="btn-pixel secondary" id="btnSkipBranch" onclick="skipDialogueBranch()">
+            <span>⏩</span> 跳過對話
+          </button>
+          <button class="btn-pixel" onclick="restartAnimation(true)">
+            <span>↺</span> 重新播放與分支
+          </button>
+        </div>
+      </div>
+
+      <!-- 畫布：支援點擊重播與左右觸控滑動切換模式 -->
+      <div class="canvas-wrapper" id="canvasWrapper" onclick="handleCanvasTap(event)" title="點擊畫布可重新播放動畫，左右滑動可切換模式">
+        <canvas id="simCanvas" width="800" height="240"></canvas>
+      </div>
+
+      <div class="sim-status-banner">
+        <span class="sim-step-text" id="simStepDesc">系統正在佇列中收集資料...</span>
+        <div class="progress-track-wrapper">
+          <span class="node-pin-label">分支節點</span>
+          <div class="progress-bar-bg" id="progressBarBg">
+            <div class="progress-bar-fill" id="simProgress"></div>
+            <div class="node-pin" id="pinNode1" style="left: 30%;"></div>
+            <div class="node-pin" id="pinNode2" style="left: 70%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 角色通訊頻道面板 (角色對話分支互動層) -->
+      <section class="comm-channel-panel pixel-box" id="commPanel" aria-label="角色通訊頻道">
+        <div class="comm-header">
+          <div class="comm-header-title">
+            <span>📡</span> 角色通訊頻道：<span id="commScenarioTitle">成批工作決策</span>
+          </div>
+          <div class="comm-node-status">
+            <span class="node-pill" id="pillNode1">節點 1 ⏳</span>
+            <span class="node-pill" id="pillNode2">節點 2 ⏳</span>
+          </div>
+        </div>
+
+        <div class="comm-main-body">
+          <div class="comm-avatar-box">
+            <canvas class="comm-avatar-canvas" id="commAvatarCanvas" width="44" height="44"></canvas>
+            <div class="comm-avatar-name" id="commAvatarName">批次隊長梁姐</div>
+          </div>
+          <div class="comm-speech-box">
+            <div class="comm-bubble" id="commBubbleText">月結單已經收集好了！現在要怎樣處理？</div>
+            <div class="comm-reply-feedback" id="commReplyFeedback"></div>
+            <div class="comm-options-grid" id="commOptionsGrid"></div>
+          </div>
+        </div>
+
+        <!-- 專屬徽章卡片區域（完成兩個節點時顯示） -->
+        <div id="badgeContainer"></div>
+
+        <div class="comm-footer-actions">
+          <button class="btn-pixel secondary" onclick="scrollToQuizSection()">
+            <span>📝</span> 前往本項答題
+          </button>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-pixel secondary" id="btnRechoose" onclick="rechooseBranch()" style="display:none;">
+              <span>↩</span> 重新選擇
+            </button>
+            <button class="btn-pixel" id="btnResumeAnim" onclick="resumeAfterBranch()" style="display:none;">
+              <span>▶</span> 繼續動畫
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="key-points-grid">
+        <div class="points-card" id="keyPointsText"></div>
+        <div class="compare-summary" id="compareSummaryText"></div>
+      </div>
+    </main>
+
+    <!-- 徽章總覽區域 -->
+    <section class="badges-overview-section pixel-box" id="badgesOverviewSection" aria-label="徽章總覽">
+      <div class="badges-overview-header">
+        <div class="badges-overview-title">
+          <span>🏅</span> 處理站徽章總覽（完成各方式兩節點解鎖）
+        </div>
+        <div style="font-family:'DotGothic16', monospace; font-size:12px; color:var(--text-dim);" id="badgesOverviewCount">
+          已解鎖: 0 / 4
+        </div>
+      </div>
+      <div class="badges-grid">
+        <!-- 1. 成批 -->
+        <div class="badge-card" id="overview-badge-batch">
+          <div class="badge-card-icon-box">
+            <canvas class="badge-card-canvas" id="overview-canvas-batch" width="44" height="44"></canvas>
+          </div>
+          <div class="badge-card-name">批次大師</div>
+          <div class="badge-card-status-pill" id="overview-pill-batch">🔒 尚未解鎖</div>
+          <div class="badge-card-desc" id="overview-desc-batch">完成「成批工作處理」兩項對話決策以解鎖</div>
+        </div>
+
+        <!-- 2. 實時 -->
+        <div class="badge-card" id="overview-badge-realtime">
+          <div class="badge-card-icon-box">
+            <canvas class="badge-card-canvas" id="overview-canvas-realtime" width="44" height="44"></canvas>
+          </div>
+          <div class="badge-card-name">即時回應者</div>
+          <div class="badge-card-status-pill" id="overview-pill-realtime">🔒 尚未解鎖</div>
+          <div class="badge-card-desc" id="overview-desc-realtime">完成「實時處理」兩項對話決策以解鎖</div>
+        </div>
+
+        <!-- 3. 並行 -->
+        <div class="badge-card" id="overview-badge-parallel">
+          <div class="badge-card-icon-box">
+            <canvas class="badge-card-canvas" id="overview-canvas-parallel" width="44" height="44"></canvas>
+          </div>
+          <div class="badge-card-name">核心協作家</div>
+          <div class="badge-card-status-pill" id="overview-pill-parallel">🔒 尚未解鎖</div>
+          <div class="badge-card-desc" id="overview-desc-parallel">完成「並行式處理」兩項對話決策以解鎖</div>
+        </div>
+
+        <!-- 4. 分布式 -->
+        <div class="badge-card" id="overview-badge-distributed">
+          <div class="badge-card-icon-box">
+            <canvas class="badge-card-canvas" id="overview-canvas-distributed" width="44" height="44"></canvas>
+          </div>
+          <div class="badge-card-name">網絡指揮官</div>
+          <div class="badge-card-status-pill" id="overview-pill-distributed">🔒 尚未解鎖</div>
+          <div class="badge-card-desc" id="overview-desc-distributed">完成「分布式處理」兩項對話決策以解鎖</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 評測題目區域 -->
+    <section class="quiz-section pixel-box" id="quizSection">
+      <div class="quiz-locked-mask" id="quizLockedMask">
+        <div style="font-family:'DotGothic16', monospace; font-size:18px; color:var(--ice-blue);">🔒 請先完成「角色對話分支」以解鎖評測！</div>
+        <p style="font-size:13px; color:var(--text-dim); max-width:420px; line-height:1.5;">
+          請在上方「角色通訊頻道」與角色對話並做出判斷，或點擊「跳過對話」直接解鎖作答。
+        </p>
+        <button class="btn-pixel" onclick="skipDialogueBranch()">⏩ 直接解鎖評測</button>
+      </div>
+
+      <div class="quiz-header">
+        <span class="quiz-q-num" id="quizNumTitle">題目 1 / 4</span>
+        <span style="font-size:12px; color:var(--text-dim);">作答後即時核對</span>
+      </div>
+      <div class="quiz-stem" id="quizStemText">題目載入中...</div>
+      
+      <div class="options-grid" id="optionsContainer"></div>
+
+      <div class="feedback-box" id="feedbackBox">
+        <div class="feedback-title" id="feedbackTitle">回答提示</div>
+        <div id="feedbackExplanation">解釋文字</div>
+        <div class="feedback-actions">
+          <button class="btn-pixel" id="btnRetryQuiz" onclick="retryCurrentQuiz()" style="display:none;">重試本題</button>
+          <button class="btn-pixel" id="btnNextMode" onclick="goToNextMode()" style="display:none;">下一種處理方式 ➔</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 固定底部觸控導覽列 (iPad Touch Bar) -->
+  <footer class="fixed-touch-navbar" aria-label="觸控導覽列">
+    <div class="navbar-left">
+      <button class="nav-touch-btn" onclick="scrollToTopSection()" title="回頂部四種方式">
+        <span>▲</span> 四種方式
+      </button>
+      <button class="nav-touch-btn" onclick="navigateMode(-1)" title="上一項方式">
+        <span>◀</span> 上一項
+      </button>
+    </div>
+
+    <div class="navbar-center" id="navbarStatusText">
+      目前：成批工作處理 (1/4)
+    </div>
+
+    <div class="navbar-right">
+      <button class="nav-touch-btn" onclick="navigateMode(1)" title="下一項方式">
+        <span>下一項</span> <span>▶</span>
+      </button>
+      <button class="nav-touch-btn accent" onclick="scrollToQuizSection()" title="前往題目評測">
+        <span>📝</span> 前往答題
+      </button>
+      <button class="nav-touch-btn secondary" onclick="scrollToBadgesSection()" title="查看四枚徽章總覽">
+        <span>🏅</span> 徽章
+      </button>
+    </div>
+  </footer>
+
+  <!-- 徽章解鎖彈出提示 Modal -->
+  <div class="modal-overlay" id="badgeUnlockModal" style="display:none;">
+    <div class="badge-modal-box pixel-box">
+      <div class="badge-modal-tip" id="modalBadgeTip">徽章解鎖：批量完成</div>
+      <div class="badge-modal-icon-wrap">
+        <canvas class="badge-modal-icon-canvas" id="modalBadgeCanvas" width="58" height="58"></canvas>
+      </div>
+      <div class="badge-modal-title" id="modalBadgeTitle">你已掌握批量處理！</div>
+      <div class="badge-modal-sub" id="modalBadgeName">「批次大師」徽章</div>
+      <div class="badge-modal-copy" id="modalBadgeCopy">
+        先收集資料，再在指定時間一次處理大量相似工作。適合月結單、成績表及定期備份。
+      </div>
+      <div class="badge-modal-status-tag">✨ 狀態：已解鎖</div>
+      <button class="btn-pixel" onclick="closeBadgeModal()" style="margin-top:4px;">
+        <span>✓</span> 收到，繼續挑戰！
+      </button>
+    </div>
+  </div>
+
+  <!-- 總結通關 Modal -->
+  <div class="modal-overlay" id="finishModal" style="display:none;">
+    <div class="modal-box pixel-box">
+      <h2>🏆 完成處理任務！</h2>
+      <p style="color:var(--text-main); font-size:16px;">你已完成全部四種電腦處理方式的學習與評測！</p>
+      <div class="modal-score" id="finalScoreText">得分：4 / 4</div>
+      <p style="color:var(--text-dim); font-size:13px;" id="finalFeedbackMessage">表現出色！完全掌握成批、實時、並行與分布式的核心概念！</p>
+      <button class="btn-pixel" onclick="resetEntireActivity()" style="padding:10px 24px; font-size:16px;">
+        <span>🔄</span> 重新挑戰
+      </button>
+    </div>
+  </div>
+
+  <div class="brand-mark">哈地出品</div>
+
+  <script>
+    /* Audio Beeps (Subtle retro pixel SFX) */
+    let audioCtx = null;
+    function playPixelBeep(type = 'select') {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const t = audioCtx.currentTime;
+        if (type === 'select') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(440, t);
+          osc.frequency.setValueAtTime(660, t + 0.04);
+          gain.gain.setValueAtTime(0.04, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+          osc.start(t);
+          osc.stop(t + 0.1);
+        } else if (type === 'correct') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, t);
+          osc.frequency.setValueAtTime(659.25, t + 0.08);
+          osc.frequency.setValueAtTime(783.99, t + 0.16);
+          gain.gain.setValueAtTime(0.06, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.start(t);
+          osc.stop(t + 0.28);
+        } else if (type === 'badge') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(440, t);
+          osc.frequency.setValueAtTime(554.37, t + 0.08);
+          osc.frequency.setValueAtTime(659.25, t + 0.16);
+          osc.frequency.setValueAtTime(880, t + 0.24);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          osc.start(t);
+          osc.stop(t + 0.45);
+        } else if (type === 'hint') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, t);
+          osc.frequency.setValueAtTime(280, t + 0.08);
+          gain.gain.setValueAtTime(0.04, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+          osc.start(t);
+          osc.stop(t + 0.2);
+        }
+      } catch (e) {}
+    }
+
+    /* BADGE SPECIFICATIONS (準確繁體中文文案) */
+    const BADGES_SPEC = {
+      batch: {
+        badgeName: '批次大師',
+        unlockTitle: '你已掌握批量處理！',
+        copy: '先收集資料，再在指定時間一次處理大量相似工作。適合月結單、成績表及定期備份。',
+        tip: '徽章解鎖：批量完成',
+        iconType: 'batch_master'
+      },
+      realtime: {
+        badgeName: '即時回應者',
+        unlockTitle: '你已掌握實時處理！',
+        copy: '資料一到達便立即處理，快速更新狀態並回應結果。適合自動櫃員機交易及網上遊戲。',
+        tip: '徽章解鎖：即時回應',
+        iconType: 'realtime_responder'
+      },
+      parallel: {
+        badgeName: '核心協作家',
+        unlockTitle: '你已掌握並行分工！',
+        copy: '同一部電腦內的多個處理器可以同時工作，並共用記憶體；但有先後依賴的工作未必適合並行。',
+        tip: '徽章解鎖：共用記憶體',
+        iconType: 'parallel_core'
+      },
+      distributed: {
+        badgeName: '網絡指揮官',
+        unlockTitle: '你已掌握分布式協作！',
+        copy: '不同電腦透過網絡分工，各自使用自己的記憶體；還可以按需要增加或減少電腦數目。',
+        tip: '徽章解鎖：網絡分工',
+        iconType: 'dist_commander'
+      }
+    };
+
+    const MODES_DATA = {
+      batch: {
+        id: 'batch',
+        name: '成批工作處理',
+        desc: '收集多筆資料，先放入佇列，等待指定時間（如深夜或非繁忙時間），再由同一處理器大量逐項處理，最後一次產生結果。',
+        keyPoints: '<strong>核心重點：</strong><br>• 收集資料後<strong>不會即時處理</strong>，等待特定時間批次進行。<br>• 善用閒置系統資源（如清晨／深夜）。<br>• 不必即時應答，設置與運作成本相對較低。<br>• <strong>實例：</strong>銀行月結單、自動轉賬、定期數據備份、學生學業成績表列印。',
+        compare: '<span class="compare-tag">本方式特性：</span>延後處理 / 批量運作 / 毋須即時應答 / 成本相對低',
+        question: {
+          qNum: '題目一（成批工作處理）',
+          stem: '銀行要在每月結算時一次處理大量客戶月結單，最適合使用哪種處理方式？',
+          correctAnswer: 'B',
+          options: [
+            { key: 'A', text: '實時處理' },
+            { key: 'B', text: '成批工作處理' },
+            { key: 'C', text: '並行式處理' },
+            { key: 'D', text: '分布式處理' }
+          ],
+          explanation: '成批工作處理會先收集資料，再於指定時間一次處理大量相似資料，不需要即時回應。'
+        }
+      },
+      realtime: {
+        id: 'realtime',
+        name: '實時處理',
+        desc: '使用者提出交易後，資料立即送到系統，處理器快速驗證及更新帳戶，並立刻回傳最新結果。',
+        keyPoints: '<strong>核心重點：</strong><br>• 一旦接收數據便<strong>馬上處理</strong>，用戶得到最貼近現況的即時應答。<br>• 為保持短應答時間，需要強大的運算能力和主記憶體。<br>• 處理流程：交易請求 ➔ 驗證數據 ➔ 更新帳戶 ➔ 即時回應。<br>• <strong>實例：</strong>自動櫃員機（ATM）交易、自動駕駛系統、餐廳預約系統、網上遊戲。',
+        compare: '<span class="compare-tag">本方式特性：</span>立即處理 / 極短回應時間 / 最貼近現況 / 需強大運算與主記憶體',
+        question: {
+          qNum: '題目二（實時處理）',
+          stem: '客戶在自動櫃員機提款後，需要即時知道交易是否成功並更新帳戶，最適合哪種處理方式？',
+          correctAnswer: 'C',
+          options: [
+            { key: 'A', text: '成批工作處理' },
+            { key: 'B', text: '分布式處理' },
+            { key: 'C', text: '實時處理' },
+            { key: 'D', text: '並行式處理' }
+          ],
+          explanation: '實時處理會在接收資料後立即處理並回傳最新結果。'
+        }
+      },
+      parallel: {
+        id: 'parallel',
+        name: '並行式處理',
+        desc: '同一部電腦內包含多個處理器／核心，並共用記憶體。可將一項工作分為子工作 X、Y、Z 同時執行，最後合併結果。',
+        keyPoints: '<strong>核心重點：</strong><br>• <strong>同一部電腦</strong>，多個處理器，<strong>共用記憶體</strong>。<br>• 可將多項工作同時分配，或將單一工作分割為子部分同時進行，大幅縮短時間。<br>• <strong>注意限制：</strong>有些工作像「接力賽」，子工作必須按特定次序進行，不能真正受益於並行處理。',
+        compare: '<span class="compare-tag">本方式特性：</span>同一部電腦 / 多個處理器 / 共用記憶體 / 接力型工作受限',
+        question: {
+          qNum: '題目三（並行式處理）',
+          stem: '以下哪項最能描述並行式處理？',
+          correctAnswer: 'B',
+          options: [
+            { key: 'A', text: '多部透過網絡連接、記憶體不共用的電腦一起工作' },
+            { key: 'B', text: '同一部電腦的多個處理器同時處理工作，並共用記憶體' },
+            { key: 'C', text: '收集一批資料，等到指定時間才一次處理' },
+            { key: 'D', text: '每次只處理一項資料並立即回應' }
+          ],
+          explanation: '並行式處理通常使用同一部電腦內的多個處理器／核心，處理器可共用記憶體；分布式處理則使用不同電腦及網絡。'
+        }
+      },
+      distributed: {
+        id: 'distributed',
+        name: '分布式處理',
+        desc: '與並行式處理相似，分布式處理可達至多工處理並提升效能。兩者的差別在於分布式處理以不同電腦，而非不同處理器，進行多項工作或子工作，且記憶體不會共用。且必須透過網絡分佈。',
+        keyPoints: '<strong>核心重點：</strong><br>• <strong>不同電腦</strong>，<strong>不共用記憶體</strong>，<strong>必須透過高速網絡</strong>分派與回傳。<br>• 由一個程式或一部主電腦負責協調管理互動。<br>• <strong>高可擴縮性：</strong>可按需要隨時增加或減少系統中的電腦數目。',
+        compare: '<span class="compare-tag">本方式特性：</span>不同電腦 / 獨立記憶體不共用 / 經網絡協同 / 高可擴縮性',
+        question: {
+          qNum: '題目四（分布式處理）',
+          stem: '分布式處理與並行式處理的主要差別是甚麼？',
+          correctAnswer: 'C',
+          options: [
+            { key: 'A', text: '分布式處理只可處理一項工作' },
+            { key: 'B', text: '分布式處理不需要網絡' },
+            { key: 'C', text: '分布式處理以不同電腦分擔工作，記憶體不會共用，並須透過網絡分佈' },
+            { key: 'D', text: '分布式處理必須由同一個處理器完成' }
+          ],
+          explanation: '兩者都可達至多工處理及提升效能，但分布式處理使用不同電腦，各自擁有記憶體，並靠網絡互相傳送工作及結果。'
+        }
+      }
+    };
+
+    const BRANCHES_DATA = {
+      batch: {
+        node1: {
+          triggerP: 0.35,
+          speaker: '批次隊長梁姐',
+          avatarType: 'operator',
+          statement: '月結單已經收集好了！現在要怎樣處理？',
+          hintText: '重點提示：成批工作會先累積資料，並不會在收到時馬上逐張回覆。',
+          options: [
+            { key: 'A', text: '逐張立即處理，客戶一送來就回覆', isCorrect: false, reply: '這比較像實時處理；月結單不需要逐張即時回覆。' },
+            { key: 'B', text: '先放入佇列，等指定時間集中處理', isCorrect: true, reply: '很好！批次工作會先收集資料，再等待合適時段。' },
+            { key: 'C', text: '把每張月結單送到不同電腦，並經網絡傳送', isCorrect: false, reply: '這描述較接近分布式處理；我們目前重點是延後及集中處理。' }
+          ],
+          animEffect: 'queue_align'
+        },
+        node2: {
+          triggerP: 0.75,
+          speaker: '資料小精靈莉莉',
+          avatarType: 'datasprite',
+          statement: '現在資料很多，但不需要即時回覆。批次機械人應該……',
+          hintText: '重點提示：等待特定時段後，系統會一次集中處理大量相似的資料。',
+          options: [
+            { key: 'A', text: '一次處理一大批相似資料', isCorrect: true, reply: '答對！這樣適合月結單、成績表及定期備份等大量相似工作。' },
+            { key: 'B', text: '停下來等客戶逐一確認', isCorrect: false, reply: '成批處理不需要逐一等待客戶即時互動確認。' },
+            { key: 'C', text: '只處理最先到達的一張', isCorrect: false, reply: '成批處理的優勢是批量集中運算，而不是只單獨做一張。' }
+          ],
+          animEffect: 'batch_done'
+        }
+      },
+      realtime: {
+        node1: {
+          triggerP: 0.28,
+          speaker: '櫃員小客戶小莉',
+          avatarType: 'customer',
+          statement: '我已按下提款，最重要的是甚麼？',
+          hintText: '重點提示：ATM 提款要求在最短時間內知道成功或失敗，並同步更新扣款。',
+          options: [
+            { key: 'A', text: '等到月底才更新帳戶', isCorrect: false, reply: '提款若等到月底才更新，客戶無法即時提款及核實帳戶餘額。' },
+            { key: 'B', text: '立即驗證交易並回覆結果', isCorrect: true, reply: '收到！我會立即驗證、更新，再回覆成功或失敗。' },
+            { key: 'C', text: '先收集成千個提款請求', isCorrect: false, reply: '先收集一大批是成批處理；ATM 客戶在機前等候，必須立即處理。' }
+          ],
+          animEffect: 'verify_flow'
+        },
+        node2: {
+          triggerP: 0.68,
+          speaker: '即時機械人',
+          avatarType: 'robot',
+          statement: '為了提供最貼近現況的結果，我需要……',
+          hintText: '重點提示：極短的應答時間需要足夠的主記憶體與強大的運算支持。',
+          options: [
+            { key: 'A', text: '快速運算能力及主記憶體', isCorrect: true, reply: '正確！實時處理重視短回應時間，需要強大運算與主記憶體。' },
+            { key: 'B', text: '只在非繁忙時間工作', isCorrect: false, reply: '實時處理必須全天候隨時接收並應答，不能只在非繁忙時間運作。' },
+            { key: 'C', text: '把資料放入長期佇列等待', isCorrect: false, reply: '長期佇列等待會造成嚴重延遲，無法做到貼近現況的即時反應。' }
+          ],
+          animEffect: 'realtime_done'
+        }
+      },
+      parallel: {
+        node1: {
+          triggerP: 0.26,
+          speaker: '核心隊長啊梁',
+          avatarType: 'operator',
+          statement: '這項工作可以拆成 X、Y、Z，我應該怎樣分工？',
+          hintText: '重點提示：並行式處理指的是「同一部電腦」內的多個處理器同時工作。',
+          options: [
+            { key: 'A', text: '交給同一部電腦內的多個處理器同時處理', isCorrect: true, reply: '同一部電腦，多個處理器一起工作，並共用記憶體！' },
+            { key: 'B', text: '交給不同電腦，經網絡互相傳送', isCorrect: false, reply: '不同電腦加網絡是分布式處理；並行處理是在同一部電腦內部。' },
+            { key: 'C', text: '先把所有子工作排成單一直線', isCorrect: false, reply: '單一直線逐個做就失去並行（同時運算）加速的優點了。' }
+          ],
+          animEffect: 'parallel_split'
+        },
+        node2: {
+          triggerP: 0.70,
+          speaker: '共用記憶體精靈',
+          avatarType: 'datasprite',
+          statement: '如果這是一場接力賽，每一棒都要等上一棒完成，還能完全同時進行嗎？',
+          hintText: '重點提示：具有次序相依性的工作無法拆開同時並行執行。',
+          options: [
+            { key: 'A', text: '不一定；有些必須按次序的工作不能真正受益於並行處理', isCorrect: true, reply: '答對！工作之間的先後依賴（接力賽效應）會限制並行效果。' },
+            { key: 'B', text: '一定可以，任何工作都適合並行', isCorrect: false, reply: '若第二步一定要用第一步的結果，就必須先等第一步完成，無法並行。' },
+            { key: 'C', text: '只要加上網絡就一定可以', isCorrect: false, reply: '網絡無法消除邏輯上的接力次序相依性。' }
+          ],
+          animEffect: 'parallel_done'
+        }
+      },
+      distributed: {
+        node1: {
+          triggerP: 0.24,
+          speaker: '協調員',
+          avatarType: 'operator',
+          statement: '我們要同時處理 X、Y、Z，工作應該送到哪裡？',
+          hintText: '重點提示：分布式處理使用「不同電腦」，各電腦記憶體不共用，必須透過網絡傳送。',
+          options: [
+            { key: 'A', text: '同一部電腦的不同處理器，並共用記憶體', isCorrect: false, reply: '同一部電腦共用記憶體是並行式處理；分布式處理是不同電腦。' },
+            { key: 'B', text: '不同電腦，透過網絡各自處理', isCorrect: true, reply: '正確！工作經高速網絡送到電腦 A、B、C，各自擁有記憶體！' },
+            { key: 'C', text: '一部電腦內只用一個處理器', isCorrect: false, reply: '這屬於單一處理器單機工作，無法分擔運算與提升效能。' }
+          ],
+          animEffect: 'dist_network'
+        },
+        node2: {
+          triggerP: 0.72,
+          speaker: '協調員',
+          avatarType: 'operator',
+          statement: '如果工作量增加，我們可以怎樣保持效能？',
+          hintText: '重點提示：分布式系統具備高可擴縮性（Scalability），可以隨時擴充節點。',
+          options: [
+            { key: 'A', text: '按需要增加或減少系統中的電腦數目', isCorrect: true, reply: '正確！分布式系統具高可擴縮性，可按需要彈性調整電腦數目。' },
+            { key: 'B', text: '把所有工作集中到一個處理器', isCorrect: false, reply: '把工作全集中到一個處理器會造成瓶頸，削弱效能。' },
+            { key: 'C', text: '取消網絡，讓電腦各自完全隔離', isCorrect: false, reply: '沒有網絡便無法指派子工作及匯總結果，分布式處理必須依賴網絡。' }
+          ],
+          animEffect: 'dist_done'
+        }
+      }
+    };
+
+    const MODES_LIST = ['batch', 'realtime', 'parallel', 'distributed'];
+    let currentMode = 'batch';
+
+    const userAnswers = {
+      batch: { answered: false, correct: false, selectedKey: null },
+      realtime: { answered: false, correct: false, selectedKey: null },
+      parallel: { answered: false, correct: false, selectedKey: null },
+      distributed: { answered: false, correct: false, selectedKey: null }
+    };
+
+    const branchStates = {
+      batch: { node1Done: false, node2Done: false, completed: false, skipped: false, currentNode: 1, waitingChoice: false, badgeUnlocked: false },
+      realtime: { node1Done: false, node2Done: false, completed: false, skipped: false, currentNode: 1, waitingChoice: false, badgeUnlocked: false },
+      parallel: { node1Done: false, node2Done: false, completed: false, skipped: false, currentNode: 1, waitingChoice: false, badgeUnlocked: false },
+      distributed: { node1Done: false, node2Done: false, completed: false, skipped: false, currentNode: 1, waitingChoice: false, badgeUnlocked: false }
+    };
+
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const avatarCanvas = document.getElementById('commAvatarCanvas');
+    const avatarCtx = avatarCanvas.getContext('2d');
+
+    let isAnimPaused = false;
+    let animPauseTime = 0;
+    let animStartTime = performance.now();
+    let animAccumulatedOffset = 0;
+    let animProgress = 0;
+
+    /* 各模式週期時間設定：成批更慢(13.5秒)、實時更快(4.5秒)，顯著對比且不影響並行/分布式(9.0秒) */
+    const CYCLE_DURATIONS = {
+      batch: 13500,
+      realtime: 4500,
+      parallel: 9000,
+      distributed: 9000
+    };
+
+    let celebrateTimer = 0;
+    let activeAnimEffect = null;
+
+    /* 徽章繪圖引擎 */
+    function drawPixelBadgeIcon(targetCtx, type, unlocked = true) {
+      const w = targetCtx.canvas.width;
+      const h = targetCtx.canvas.height;
+      targetCtx.clearRect(0, 0, w, h);
+
+      targetCtx.fillStyle = unlocked ? '#08142a' : '#050a16';
+      targetCtx.fillRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+
+      if (!unlocked) {
+        targetCtx.strokeStyle = '#22355c';
+        targetCtx.lineWidth = 2;
+        targetCtx.strokeRect(4, 4, w - 8, h - 8);
+
+        targetCtx.fillStyle = '#475569';
+        targetCtx.fillRect(cx - 7, cy - 12, 14, 8);
+        targetCtx.fillStyle = '#050a16';
+        targetCtx.fillRect(cx - 4, cy - 9, 8, 5);
+
+        targetCtx.fillStyle = '#334155';
+        targetCtx.fillRect(cx - 9, cy - 4, 18, 14);
+        targetCtx.fillStyle = '#64748b';
+        targetCtx.fillRect(cx - 2, cy + 1, 4, 4);
+        return;
+      }
+
+      targetCtx.strokeStyle = '#38efef';
+      targetCtx.lineWidth = 2;
+      targetCtx.strokeRect(3, 3, w - 6, h - 6);
+
+      targetCtx.fillStyle = '#64d2ff';
+      targetCtx.fillRect(1, 1, 2, 2);
+      targetCtx.fillRect(w - 3, 1, 2, 2);
+      targetCtx.fillRect(1, h - 3, 2, 2);
+      targetCtx.fillRect(w - 3, h - 3, 2, 2);
+
+      if (type === 'batch_master') {
+        targetCtx.fillStyle = '#1e3a8a';
+        targetCtx.fillRect(cx - 16, cy - 12, 12, 16);
+        targetCtx.fillStyle = '#38bdf8';
+        targetCtx.fillRect(cx - 14, cy - 10, 8, 3);
+        targetCtx.fillRect(cx - 14, cy - 5, 8, 3);
+
+        targetCtx.fillStyle = '#0284c7';
+        targetCtx.fillRect(cx - 12, cy - 8, 12, 16);
+        targetCtx.fillStyle = '#7dd3fc';
+        targetCtx.fillRect(cx - 10, cy - 6, 8, 3);
+        targetCtx.fillRect(cx - 10, cy - 1, 8, 3);
+
+        targetCtx.fillStyle = '#1e293b';
+        targetCtx.fillRect(cx + 4, cy - 14, 14, 14);
+        targetCtx.strokeStyle = '#64d2ff';
+        targetCtx.lineWidth = 1;
+        targetCtx.strokeRect(cx + 4, cy - 14, 14, 14);
+        targetCtx.fillStyle = '#34d399';
+        targetCtx.fillRect(cx + 10, cy - 11, 2, 5);
+        targetCtx.fillRect(cx + 10, cy - 7, 4, 2);
+
+        targetCtx.fillStyle = '#1e293b';
+        targetCtx.fillRect(cx - 10, cy + 4, 20, 12);
+        targetCtx.fillStyle = '#34d399';
+        targetCtx.fillRect(cx - 6, cy + 7, 4, 3);
+        targetCtx.fillRect(cx + 2, cy + 7, 4, 3);
+        targetCtx.fillStyle = '#64d2ff';
+        targetCtx.fillRect(cx - 1, cy + 1, 2, 3);
+      } else if (type === 'realtime_responder') {
+        targetCtx.fillStyle = '#fde047';
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx + 4, cy - 16);
+        targetCtx.lineTo(cx - 4, cy - 4);
+        targetCtx.lineTo(cx + 1, cy - 4);
+        targetCtx.lineTo(cx - 6, cy + 10);
+        targetCtx.lineTo(cx + 6, cy - 1);
+        targetCtx.lineTo(cx + 1, cy - 1);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        targetCtx.fillStyle = '#0f2942';
+        targetCtx.fillRect(cx - 18, cy - 8, 14, 10);
+        targetCtx.strokeStyle = '#38efef';
+        targetCtx.lineWidth = 1;
+        targetCtx.strokeRect(cx - 18, cy - 8, 14, 10);
+        targetCtx.fillStyle = '#34d399';
+        targetCtx.fillRect(cx - 15, cy - 4, 4, 2);
+
+        targetCtx.fillStyle = '#1e293b';
+        targetCtx.fillRect(cx + 2, cy + 2, 16, 12);
+        targetCtx.fillStyle = '#38efef';
+        targetCtx.fillRect(cx + 5, cy + 5, 3, 3);
+        targetCtx.fillRect(cx + 11, cy + 5, 3, 3);
+        targetCtx.fillStyle = '#34d399';
+        targetCtx.fillRect(cx + 7, cy + 10, 6, 2);
+      } else if (type === 'parallel_core') {
+        targetCtx.fillStyle = '#0c4a6e';
+        targetCtx.fillRect(cx - 10, cy - 14, 20, 10);
+        targetCtx.strokeStyle = '#34d399';
+        targetCtx.lineWidth = 1;
+        targetCtx.strokeRect(cx - 10, cy - 14, 20, 10);
+        targetCtx.fillStyle = '#38efef';
+        targetCtx.fillRect(cx - 4, cy - 11, 8, 4);
+
+        targetCtx.fillStyle = '#64d2ff';
+        targetCtx.fillRect(cx - 12, cy - 2, 2, 4);
+        targetCtx.fillRect(cx - 1, cy - 2, 2, 4);
+        targetCtx.fillRect(cx + 10, cy - 2, 2, 4);
+
+        const botOffsets = [-14, 0, 14];
+        botOffsets.forEach((bx) => {
+          targetCtx.fillStyle = '#1e293b';
+          targetCtx.fillRect(cx + bx - 5, cy + 3, 10, 11);
+          targetCtx.fillStyle = '#34d399';
+          targetCtx.fillRect(cx + bx - 3, cy + 5, 2, 2);
+          targetCtx.fillRect(cx + bx + 1, cy + 5, 2, 2);
+          targetCtx.fillStyle = '#38bdf8';
+          targetCtx.fillRect(cx + bx - 2, cy + 9, 4, 2);
+        });
+      } else if (type === 'dist_commander') {
+        targetCtx.fillStyle = '#0369a1';
+        targetCtx.fillRect(cx - 6, cy - 14, 12, 10);
+        targetCtx.fillStyle = '#38efef';
+        targetCtx.fillRect(cx - 2, cy - 11, 4, 4);
+
+        targetCtx.strokeStyle = '#38efef';
+        targetCtx.lineWidth = 1;
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx - 12, cy + 2);
+        targetCtx.lineTo(cx, cy - 4);
+        targetCtx.lineTo(cx + 12, cy + 2);
+        targetCtx.stroke();
+
+        const pcOffsets = [-14, 0, 14];
+        pcOffsets.forEach(px => {
+          targetCtx.fillStyle = '#1e293b';
+          targetCtx.fillRect(cx + px - 5, cy + 2, 10, 8);
+          targetCtx.strokeStyle = '#38bdf8';
+          targetCtx.strokeRect(cx + px - 5, cy + 2, 10, 8);
+          targetCtx.fillStyle = '#34d399';
+          targetCtx.fillRect(cx + px - 3, cy + 4, 6, 4);
+          targetCtx.fillStyle = '#0f172a';
+          targetCtx.fillRect(cx + px - 3, cy + 10, 6, 2);
+        });
+
+        targetCtx.fillStyle = '#a7f3d0';
+        targetCtx.fillRect(cx - 2, cy - 2, 4, 3);
+      }
+    }
+
+    function initApp() {
+      selectMode('batch');
+      renderAllBadgeOverviews();
+      setupTouchSwipeGestures();
+      requestAnimationFrame(renderLoop);
+    }
+
+    /* 一次性觸控提示關閉 */
+    function dismissTouchHint() {
+      const banner = document.getElementById('touchHintBanner');
+      if (banner) banner.style.display = 'none';
+      playPixelBeep('select');
+    }
+
+    /* 頁面平滑滾動輔助按鈕 */
+    function scrollToTopSection() {
+      playPixelBeep('select');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function scrollToQuizSection() {
+      playPixelBeep('select');
+      const elem = document.getElementById('quizSection');
+      if (elem) elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function scrollToBadgesSection() {
+      playPixelBeep('select');
+      const elem = document.getElementById('badgesOverviewSection');
+      if (elem) elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /* 左右順序切換模式 */
+    function navigateMode(direction) {
+      playPixelBeep('select');
+      const curIndex = MODES_LIST.indexOf(currentMode);
+      let nextIndex = (curIndex + direction) % MODES_LIST.length;
+      if (nextIndex < 0) nextIndex += MODES_LIST.length;
+      selectMode(MODES_LIST[nextIndex]);
+    }
+
+    function selectMode(modeKey) {
+      currentMode = modeKey;
+      isAnimPaused = false;
+      animStartTime = performance.now();
+      animAccumulatedOffset = 0;
+      celebrateTimer = 0;
+      activeAnimEffect = null;
+
+      document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById(`btn-${modeKey}`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      const data = MODES_DATA[modeKey];
+      document.getElementById('currentModeLabel').innerText = data.name;
+      document.getElementById('keyPointsText').innerHTML = data.keyPoints;
+      document.getElementById('compareSummaryText').innerHTML = data.compare;
+
+      const curIdx = MODES_LIST.indexOf(modeKey) + 1;
+      const navStatus = document.getElementById('navbarStatusText');
+      if (navStatus) {
+        navStatus.innerText = `目前：${data.name} (${curIdx}/4)`;
+      }
+
+      updateCommPanelUI();
+      renderQuiz(modeKey);
+      updatePinsUI();
+      renderAllBadgeOverviews();
+    }
+
+    function restartAnimation(resetBranches = false) {
+      if (resetBranches) {
+        branchStates[currentMode] = {
+          node1Done: false,
+          node2Done: false,
+          completed: false,
+          skipped: false,
+          currentNode: 1,
+          waitingChoice: false,
+          badgeUnlocked: false
+        };
+        const tag = document.getElementById(`tag-${currentMode}`);
+        if (!userAnswers[currentMode].answered) {
+          tag.innerText = '未作答';
+          document.getElementById(`btn-${currentMode}`).classList.remove('dialogue-done');
+        }
+      }
+      isAnimPaused = false;
+      animStartTime = performance.now();
+      animAccumulatedOffset = 0;
+      activeAnimEffect = null;
+      celebrateTimer = 0;
+      updateCommPanelUI();
+      updatePinsUI();
+      renderQuiz(currentMode);
+      renderAllBadgeOverviews();
+    }
+
+    function handleCanvasTap(e) {
+      restartAnimation(false);
+    }
+
+    /* iPad 左右滑動手勢監聽 */
+    function setupTouchSwipeGestures() {
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchStartTime = 0;
+      const threshold = 55;
+      const restraint = 80;
+
+      const targetArea = document.body;
+
+      targetArea.addEventListener('touchstart', function(e) {
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        if (touch.clientX < 25 || touch.clientX > window.innerWidth - 25) return;
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+        touchStartTime = performance.now();
+      }, { passive: true });
+
+      targetArea.addEventListener('touchend', function(e) {
+        if (touchStartX === 0 && touchStartY === 0) return;
+        const touch = e.changedTouches[0];
+        const distX = touch.clientX - touchStartX;
+        const distY = touch.clientY - touchStartY;
+        const elapsed = performance.now() - touchStartTime;
+
+        if (elapsed <= 600 && Math.abs(distX) >= threshold && Math.abs(distY) <= restraint) {
+          if (distX < 0) {
+            navigateMode(1);
+          } else {
+            navigateMode(-1);
+          }
+        }
+        touchStartX = 0;
+        touchStartY = 0;
+      }, { passive: true });
+    }
+
+    function updatePinsUI() {
+      const bState = branchStates[currentMode];
+      const pin1 = document.getElementById('pinNode1');
+      const pin2 = document.getElementById('pinNode2');
+      const bData = BRANCHES_DATA[currentMode];
+      if (pin1 && bData.node1) pin1.style.left = `${bData.node1.triggerP * 100}%`;
+      if (pin2 && bData.node2) pin2.style.left = `${bData.node2.triggerP * 100}%`;
+      pin1.className = 'node-pin ' + (bState.node1Done ? 'done' : '');
+      pin2.className = 'node-pin ' + (bState.node2Done ? 'done' : '');
+    }
+
+    /* Dialogue Branch Controls */
+    function pauseForBranchNode(nodeNum) {
+      isAnimPaused = true;
+      animPauseTime = performance.now();
+      const bState = branchStates[currentMode];
+      bState.currentNode = nodeNum;
+      bState.waitingChoice = true;
+      playPixelBeep('select');
+      updateCommPanelUI();
+    }
+
+    function resumeAfterBranch() {
+      if (!isAnimPaused) return;
+      playPixelBeep('select');
+      isAnimPaused = false;
+      const now = performance.now();
+      animAccumulatedOffset += (now - animPauseTime);
+      branchStates[currentMode].waitingChoice = false;
+      document.getElementById('btnResumeAnim').style.display = 'none';
+      document.getElementById('btnRechoose').style.display = 'none';
+      updateCommPanelUI();
+    }
+
+    function toggleDialogueHint() {
+      const bData = BRANCHES_DATA[currentMode];
+      const bState = branchStates[currentMode];
+      const nodeKey = `node${bState.currentNode}`;
+      const nodeData = bData[nodeKey];
+      const fbElem = document.getElementById('commReplyFeedback');
+      fbElem.className = 'comm-reply-feedback show hint';
+      fbElem.innerHTML = `💡 <strong>對話提示：</strong>${nodeData.hintText}`;
+      playPixelBeep('hint');
+    }
+
+    function triggerBadgeUnlock(modeKey) {
+      const bState = branchStates[modeKey];
+      bState.badgeUnlocked = true;
+      playPixelBeep('badge');
+      celebrateTimer = 60;
+
+      const spec = BADGES_SPEC[modeKey];
+      document.getElementById('modalBadgeTip').innerText = spec.tip;
+      document.getElementById('modalBadgeTitle').innerText = spec.unlockTitle;
+      document.getElementById('modalBadgeName').innerText = `「${spec.badgeName}」徽章`;
+      document.getElementById('modalBadgeCopy').innerText = spec.copy;
+
+      const mCanvas = document.getElementById('modalBadgeCanvas');
+      drawPixelBadgeIcon(mCanvas.getContext('2d'), spec.iconType, true);
+
+      document.getElementById('badgeUnlockModal').style.display = 'flex';
+
+      renderAllBadgeOverviews();
+      updateCommPanelUI();
+    }
+
+    function closeBadgeModal() {
+      document.getElementById('badgeUnlockModal').style.display = 'none';
+    }
+
+    function skipDialogueBranch() {
+      const bState = branchStates[currentMode];
+      bState.node1Done = true;
+      bState.node2Done = true;
+      bState.completed = true;
+      bState.skipped = true;
+      bState.waitingChoice = false;
+
+      if (!bState.badgeUnlocked) {
+        triggerBadgeUnlock(currentMode);
+      }
+
+      if (isAnimPaused) {
+        isAnimPaused = false;
+        const now = performance.now();
+        animAccumulatedOffset += (now - animPauseTime);
+      }
+
+      document.getElementById(`btn-${currentMode}`).classList.add('dialogue-done');
+      const tag = document.getElementById(`tag-${currentMode}`);
+      if (!userAnswers[currentMode].answered) {
+        tag.innerText = '對話完成';
+      }
+
+      updatePinsUI();
+      updateCommPanelUI();
+      renderQuiz(currentMode);
+      renderAllBadgeOverviews();
+    }
+
+    function rechooseBranch() {
+      const bState = branchStates[currentMode];
+      bState.waitingChoice = true;
+      const fbElem = document.getElementById('commReplyFeedback');
+      fbElem.className = 'comm-reply-feedback';
+      document.getElementById('btnRechoose').style.display = 'none';
+      document.getElementById('btnResumeAnim').style.display = 'none';
+      updateCommPanelUI();
+    }
+
+    function handleBranchOption(chosenOpt, nodeNum) {
+      const bData = BRANCHES_DATA[currentMode];
+      const nodeData = bData[`node${nodeNum}`];
+      const bState = branchStates[currentMode];
+      const fbElem = document.getElementById('commReplyFeedback');
+      const rechooseBtn = document.getElementById('btnRechoose');
+      const resumeBtn = document.getElementById('btnResumeAnim');
+
+      const allBtns = document.querySelectorAll('.comm-opt-btn');
+      allBtns.forEach(btn => {
+        btn.disabled = true;
+        if (btn.getAttribute('data-key') === chosenOpt.key) {
+          btn.classList.add(chosenOpt.isCorrect ? 'chosen-correct' : 'chosen-hint');
+        }
+      });
+
+      if (chosenOpt.isCorrect) {
+        playPixelBeep('correct');
+        celebrateTimer = 50;
+        activeAnimEffect = nodeData.animEffect;
+        fbElem.className = 'comm-reply-feedback show correct';
+        fbElem.innerHTML = `✅ <strong>${nodeData.speaker}：</strong>${chosenOpt.reply}`;
+
+        if (nodeNum === 1) {
+          bState.node1Done = true;
+          bState.currentNode = 2;
+        } else if (nodeNum === 2) {
+          bState.node2Done = true;
+          bState.completed = true;
+          document.getElementById(`btn-${currentMode}`).classList.add('dialogue-done');
+          const tag = document.getElementById(`tag-${currentMode}`);
+          if (!userAnswers[currentMode].answered) {
+            tag.innerText = '對話完成';
+          }
+          if (!bState.badgeUnlocked) {
+            triggerBadgeUnlock(currentMode);
+          }
+        }
+
+        updatePinsUI();
+        rechooseBtn.style.display = 'none';
+        resumeBtn.style.display = 'inline-flex';
+        renderQuiz(currentMode);
+        renderAllBadgeOverviews();
+      } else {
+        playPixelBeep('hint');
+        fbElem.className = 'comm-reply-feedback show hint';
+        fbElem.innerHTML = `💭 <strong>${nodeData.speaker}：</strong>${chosenOpt.reply}（提示：請再想想並重新選擇最佳概念）`;
+        rechooseBtn.style.display = 'inline-flex';
+        resumeBtn.style.display = 'none';
+      }
+    }
+
+    function updateCommPanelUI() {
+      const bData = BRANCHES_DATA[currentMode];
+      const bState = branchStates[currentMode];
+      const nodeNum = bState.currentNode;
+      const nodeData = bData[`node${nodeNum}`];
+
+      document.getElementById('commScenarioTitle').innerText = `${MODES_DATA[currentMode].name}決策`;
+      const pill1 = document.getElementById('pillNode1');
+      const pill2 = document.getElementById('pillNode2');
+
+      pill1.className = 'node-pill ' + (bState.node1Done ? 'completed' : (nodeNum === 1 ? 'active' : ''));
+      pill1.innerText = bState.node1Done ? '節點 1 ✓' : '節點 1 ⏳';
+
+      pill2.className = 'node-pill ' + (bState.node2Done ? 'completed' : (nodeNum === 2 ? 'active' : ''));
+      pill2.innerText = bState.node2Done ? '節點 2 ✓' : '節點 2 ⏳';
+
+      const badgeBox = document.getElementById('badgeContainer');
+      const spec = BADGES_SPEC[currentMode];
+
+      if (bState.badgeUnlocked) {
+        badgeBox.innerHTML = `
+          <div class="badge-inline-card pixel-box">
+            <div class="badge-icon-box">
+              <canvas class="badge-icon-canvas" id="inlineBadgeCanvas" width="48" height="48"></canvas>
+            </div>
+            <div class="badge-text-box">
+              <div class="badge-header-row">
+                <span class="badge-tip-tag">${spec.tip}</span>
+                <span class="badge-unlocked-status">✨ 狀態：已解鎖</span>
+              </div>
+              <div class="badge-main-title">
+                ${spec.unlockTitle} <span class="badge-spec-name">「${spec.badgeName}」</span>
+              </div>
+              <div class="badge-desc-text">${spec.copy}</div>
+            </div>
+          </div>
+        `;
+        const inCanvas = document.getElementById('inlineBadgeCanvas');
+        if (inCanvas) {
+          drawPixelBadgeIcon(inCanvas.getContext('2d'), spec.iconType, true);
+        }
+      } else {
+        badgeBox.innerHTML = '';
+      }
+
+      document.getElementById('commAvatarName').innerText = nodeData.speaker;
+      document.getElementById('commBubbleText').innerText = nodeData.statement;
+      drawCommAvatar(nodeData.avatarType);
+
+      const optContainer = document.getElementById('commOptionsGrid');
+      optContainer.innerHTML = '';
+
+      if (bState.completed && !isAnimPaused) {
+        document.getElementById('commBubbleText').innerText = `✨ ${nodeData.speaker}：太棒了！本處理方式的兩大關鍵決策均已掌握！`;
+        return;
+      }
+
+      nodeData.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'comm-opt-btn';
+        btn.setAttribute('data-key', opt.key);
+        btn.innerHTML = `<span class="opt-badge">${opt.key}</span><span>${opt.text}</span>`;
+        btn.onclick = () => handleBranchOption(opt, nodeNum);
+        optContainer.appendChild(btn);
+      });
+    }
+
+    function renderAllBadgeOverviews() {
+      const keys = ['batch', 'realtime', 'parallel', 'distributed'];
+      let unlockedTotal = 0;
+
+      keys.forEach(k => {
+        const isUnlocked = branchStates[k].badgeUnlocked;
+        if (isUnlocked) unlockedTotal++;
+
+        const spec = BADGES_SPEC[k];
+
+        const miniTag = document.getElementById(`mini-badge-${k}`);
+        if (miniTag) {
+          if (isUnlocked) {
+            miniTag.className = 'mini-badge-tag unlocked';
+            miniTag.innerText = `🏅 ${spec.badgeName}`;
+          } else {
+            miniTag.className = 'mini-badge-tag';
+            miniTag.innerText = '🔒 尚未解鎖';
+          }
+        }
+
+        const cardElem = document.getElementById(`overview-badge-${k}`);
+        const pillElem = document.getElementById(`overview-pill-${k}`);
+        const descElem = document.getElementById(`overview-desc-${k}`);
+        const cElem = document.getElementById(`overview-canvas-${k}`);
+
+        if (cardElem && pillElem && descElem && cElem) {
+          if (isUnlocked) {
+            cardElem.classList.add('unlocked');
+            pillElem.innerText = '✨ 已解鎖';
+            descElem.innerText = spec.copy;
+          } else {
+            cardElem.classList.remove('unlocked');
+            pillElem.innerText = '🔒 尚未解鎖';
+            descElem.innerText = `完成「${MODES_DATA[k].name}」兩項對話決策以解鎖`;
+          }
+          drawPixelBadgeIcon(cElem.getContext('2d'), spec.iconType, isUnlocked);
+        }
+      });
+
+      document.getElementById('badgesOverviewCount').innerText = `已解鎖: ${unlockedTotal} / 4`;
+    }
+
+    function drawCommAvatar(type) {
+      avatarCtx.fillStyle = '#0f1a33';
+      avatarCtx.fillRect(0, 0, 44, 44);
+      const cx = 22;
+      const cy = 24;
+
+      if (type === 'operator') {
+        avatarCtx.fillStyle = '#38bdf8';
+        avatarCtx.fillRect(cx - 10, cy - 14, 20, 14);
+        avatarCtx.fillStyle = '#0f172a';
+        avatarCtx.fillRect(cx - 8, cy - 9, 16, 5);
+        avatarCtx.fillStyle = '#34d399';
+        avatarCtx.fillRect(cx - 6, cy - 8, 4, 3);
+        avatarCtx.fillRect(cx + 2, cy - 8, 4, 3);
+        avatarCtx.fillStyle = '#1e293b';
+        avatarCtx.fillRect(cx - 12, cy + 2, 24, 16);
+        avatarCtx.fillStyle = '#64d2ff';
+        avatarCtx.fillRect(cx - 3, cy + 3, 6, 12);
+      } else if (type === 'datasprite') {
+        avatarCtx.fillStyle = '#38efef';
+        avatarCtx.fillRect(cx - 11, cy - 11, 22, 22);
+        avatarCtx.fillStyle = '#082f49';
+        avatarCtx.fillRect(cx - 6, cy - 4, 3, 6);
+        avatarCtx.fillRect(cx + 3, cy - 4, 3, 6);
+        avatarCtx.fillStyle = '#64d2ff';
+        avatarCtx.fillRect(cx - 8, cy + 12, 16, 3);
+      } else if (type === 'robot') {
+        avatarCtx.fillStyle = '#64d2ff';
+        avatarCtx.fillRect(cx - 2, cy - 18, 4, 6);
+        avatarCtx.fillStyle = '#1e293b';
+        avatarCtx.fillRect(cx - 13, cy - 12, 26, 18);
+        avatarCtx.fillStyle = '#34d399';
+        avatarCtx.fillRect(cx - 8, cy - 6, 5, 4);
+        avatarCtx.fillRect(cx + 3, cy - 6, 5, 4);
+        avatarCtx.fillStyle = '#0f172a';
+        avatarCtx.fillRect(cx - 14, cy + 8, 28, 12);
+      } else if (type === 'customer') {
+        avatarCtx.fillStyle = '#475569';
+        avatarCtx.fillRect(cx - 11, cy - 16, 22, 8);
+        avatarCtx.fillStyle = '#cbd5e1';
+        avatarCtx.fillRect(cx - 10, cy - 8, 20, 12);
+        avatarCtx.fillStyle = '#0f172a';
+        avatarCtx.fillRect(cx - 6, cy - 4, 3, 3);
+        avatarCtx.fillRect(cx + 3, cy - 4, 3, 3);
+        avatarCtx.fillStyle = '#334155';
+        avatarCtx.fillRect(cx - 12, cy + 6, 24, 14);
+      }
+    }
+
+    function drawPixelRect(x, y, w, h, fill, border) {
+      ctx.fillStyle = fill;
+      ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+      if (border) {
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(Math.floor(x) + 1, Math.floor(y) + 1, Math.floor(w) - 2, Math.floor(h) - 2);
+      }
+    }
+
+    function drawPixelText(text, x, y, color = '#f1f5f9', align = 'center', size = 12) {
+      ctx.save();
+      ctx.font = `${size}px 'DotGothic16', monospace`;
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, Math.floor(x), Math.floor(y));
+      ctx.restore();
+    }
+
+    function drawSpeechBubble(x, y, text, color = '#64d2ff', bg = '#0f172a') {
+      const padding = 8;
+      ctx.save();
+      ctx.font = "11px 'DotGothic16', monospace";
+      const w = ctx.measureText(text).width + padding * 2;
+      const h = 22;
+      const bx = Math.floor(x - w / 2);
+      const by = Math.floor(y - h);
+
+      drawPixelRect(bx, by, w, h, bg, color);
+      ctx.fillStyle = bg;
+      ctx.fillRect(Math.floor(x - 2), by + h, 4, 3);
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.floor(x - 1), by + h + 2, 2, 2);
+
+      drawPixelText(text, x, by + h / 2, color, 'center', 11);
+      ctx.restore();
+    }
+
+    function drawSystemOperator(x, y, bob = 0, isWaving = false) {
+      const oy = y + bob;
+      drawPixelRect(x - 8, oy - 22, 16, 12, '#38bdf8', '#1e293b');
+      drawPixelRect(x - 5, oy - 18, 10, 4, '#0f172a');
+      drawPixelRect(x - 4, oy - 17, 3, 2, '#34d399');
+      drawPixelRect(x + 1, oy - 17, 3, 2, '#34d399');
+      drawPixelRect(x - 7, oy - 10, 14, 12, '#1e293b', '#64d2ff');
+      drawPixelRect(x - 2, oy - 8, 4, 8, '#38bdf8');
+      if (isWaving) {
+        drawPixelRect(x + 8, oy - 18, 4, 10, '#38bdf8');
+      }
+      drawPixelRect(x - 6, oy + 2, 4, 6, '#0f172a');
+      drawPixelRect(x + 2, oy + 2, 4, 6, '#0f172a');
+    }
+
+    function drawDataSprite(x, y, bob = 0, isCelebrating = false) {
+      const oy = y + bob - (isCelebrating ? 6 : 0);
+      drawPixelRect(x - 7, oy - 14, 14, 14, isCelebrating ? '#34d399' : '#38efef', '#0e7490');
+      drawPixelRect(x - 4, oy - 10, 2, 4, '#082f49');
+      drawPixelRect(x + 2, oy - 10, 2, 4, '#082f49');
+      drawPixelRect(x - 5, oy, 10, 2, '#64d2ff');
+      if (isCelebrating) {
+        drawPixelRect(x - 10, oy - 8, 2, 2, '#a7f3d0');
+        drawPixelRect(x + 8, oy - 8, 2, 2, '#a7f3d0');
+      }
+    }
+
+    function drawRobotProcessor(x, y, isBusy = false, bob = 0, isCelebrating = false) {
+      const oy = y + bob - (isCelebrating ? 4 : 0);
+      const glow = isBusy ? '#34d399' : '#64d2ff';
+      drawPixelRect(x - 1, oy - 24, 2, 4, glow);
+      drawPixelRect(x - 2, oy - 26, 4, 2, glow);
+      drawPixelRect(x - 10, oy - 20, 20, 14, '#1e293b', glow);
+      drawPixelRect(x - 6, oy - 15, 4, 3, glow);
+      drawPixelRect(x + 2, oy - 15, 4, 3, glow);
+      drawPixelRect(x - 12, oy - 6, 24, 14, '#0f172a', '#334155');
+      drawPixelRect(x - 4, oy - 2, 8, 5, isBusy ? '#34d399' : '#475569');
+      drawPixelRect(x - 10, oy + 8, 20, 4, '#1e293b', '#64d2ff');
+    }
+
+    function drawCustomerSprite(x, y, bob = 0) {
+      const oy = y + bob;
+      drawPixelRect(x - 8, oy - 22, 16, 6, '#475569');
+      drawPixelRect(x - 7, oy - 16, 14, 8, '#cbd5e1');
+      drawPixelRect(x - 4, oy - 14, 2, 2, '#0f172a');
+      drawPixelRect(x + 2, oy - 14, 2, 2, '#0f172a');
+      drawPixelRect(x - 8, oy - 8, 16, 12, '#334155', '#94a3b8');
+      drawPixelRect(x - 6, oy + 4, 4, 6, '#1e293b');
+      drawPixelRect(x + 2, oy + 4, 4, 6, '#1e293b');
+    }
+
+    function drawClockCharacter(x, y, isNight = false, bob = 0) {
+      const oy = y + bob;
+      drawPixelRect(x - 12, oy - 12, 24, 24, '#1e293b', isNight ? '#64d2ff' : '#94a3b8');
+      drawPixelRect(x - 1, oy - 8, 2, 8, isNight ? '#34d399' : '#cbd5e1');
+      drawPixelRect(x - 1, oy - 1, 6, 2, isNight ? '#34d399' : '#cbd5e1');
+      drawPixelRect(x - 8, oy - 15, 4, 3, '#64d2ff');
+      drawPixelRect(x + 4, oy - 15, 4, 3, '#64d2ff');
+    }
+
+    function drawMemoryCrystal(x, y, label = '共用記憶體', active = false) {
+      const border = active ? '#34d399' : '#38bdf8';
+      drawPixelRect(x - 36, y - 14, 72, 28, '#0f172a', border);
+      drawPixelRect(x - 12, y - 6, 24, 12, active ? '#064e3b' : '#0c4a6e');
+      drawPixelRect(x - 4, y - 2, 8, 4, active ? '#34d399' : '#64d2ff');
+      drawPixelText(label, x, y + 20, active ? '#34d399' : '#94a3b8', 'center', 11);
+    }
+
+    /* Main Render Loop */
+    function renderLoop(now) {
+      if (celebrateTimer > 0) celebrateTimer--;
+
+      const cycleDuration = CYCLE_DURATIONS[currentMode] || 9000;
+      let elapsed = 0;
+      if (!isAnimPaused) {
+        elapsed = (now - animStartTime - animAccumulatedOffset) % cycleDuration;
+        animProgress = elapsed / cycleDuration;
+
+        const bState = branchStates[currentMode];
+        const bData = BRANCHES_DATA[currentMode];
+
+        if (!bState.skipped) {
+          if (!bState.node1Done && animProgress >= bData.node1.triggerP) {
+            animProgress = bData.node1.triggerP;
+            pauseForBranchNode(1);
+          } else if (bState.node1Done && !bState.node2Done && animProgress >= bData.node2.triggerP) {
+            animProgress = bData.node2.triggerP;
+            pauseForBranchNode(2);
+          }
+        }
+      }
+
+      ctx.fillStyle = '#080d1a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#11192e';
+      for (let x = 16; x < canvas.width; x += 32) {
+        for (let y = 16; y < canvas.height; y += 32) {
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+
+      document.getElementById('simProgress').style.width = `${Math.min(100, Math.floor(animProgress * 100))}%`;
+
+      if (currentMode === 'batch') {
+        renderBatchAnim(animProgress);
+      } else if (currentMode === 'realtime') {
+        renderRealtimeAnim(animProgress);
+      } else if (currentMode === 'parallel') {
+        renderParallelAnim(animProgress);
+      } else if (currentMode === 'distributed') {
+        renderDistributedAnim(animProgress);
+      }
+
+      if (isAnimPaused) {
+        ctx.fillStyle = 'rgba(10, 16, 32, 0.45)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        drawPixelRect(canvas.width / 2 - 130, 12, 260, 26, '#0f172a', '#38efef');
+        drawPixelText('⏸️ 分支決策中：請在下方頻道選擇', canvas.width / 2, 25, '#38efef', 'center', 12);
+      }
+
+      if (celebrateTimer > 0) {
+        for (let i = 0; i < 5; i++) {
+          const sx = (Math.sin(now * 0.005 + i * 2) * 0.4 + 0.5) * canvas.width;
+          const sy = (Math.cos(now * 0.004 + i * 1.5) * 0.35 + 0.45) * canvas.height;
+          ctx.fillStyle = i % 2 === 0 ? '#38efef' : '#34d399';
+          ctx.fillRect(sx, sy, 3, 3);
+        }
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    /* 1. 成批工作處理動畫（慢節奏、佇列初始空白、莉莉逐一收集並入列、收集完畢後集中批次處理） */
+    function renderBatchAnim(p) {
+      const stepElem = document.getElementById('simStepDesc');
+      const bob = Math.sin(p * Math.PI * 8) * 2;
+      const isWaving = celebrateTimer > 0;
+
+      // 日間收集時間 (0.00 - 0.48)；深夜集中處理 (0.48 - 0.82)；清晨產生結果 (0.82 - 1.00)
+      const isNight = p >= 0.48 && p < 0.82;
+      let timeStr = '14:00 (日間收集數據)';
+      if (p >= 0.48 && p < 0.82) timeStr = '02:00 (深夜非繁忙時間)';
+      else if (p >= 0.82) timeStr = '08:00 (批量結果完成)';
+
+      drawClockCharacter(50, 32, isNight, bob);
+      drawPixelRect(70, 20, 240, 24, '#0f172a', isNight ? '#38bdf8' : '#334155');
+      drawPixelText(`時鐘角色: ${timeStr}`, 190, 32, isNight ? '#64d2ff' : '#cbd5e1', 'center', 11);
+
+      // 佇列固定位置 (240, 75, 170, 95)
+      drawPixelRect(240, 75, 170, 95, '#0b1326', activeAnimEffect === 'queue_align' ? '#34d399' : '#22325c');
+      drawPixelText('📦 佇列 (Queue)', 325, 92, '#64d2ff', 'center', 12);
+
+      // 固定批次隊長梁姐位置
+      drawSystemOperator(205, 118, -bob, isWaving);
+      drawPixelText('批次隊長梁姐', 205, 138, '#94a3b8', 'center', 10);
+
+      // 佇列槽位設定
+      const slotTargets = [
+        { x: 252, y: 126 },
+        { x: 301, y: 126 },
+        { x: 350, y: 126 }
+      ];
+
+      // 計算三份月結單由莉莉逐一送入佇列的時段
+      let spriteX = 60;
+      let spriteY = 120;
+      let carryingIndex = -1;
+      let carryingX = 60;
+      let carryingY = 110;
+
+      if (p < 0.14) {
+        carryingIndex = 0;
+        const sub = p / 0.14;
+        spriteX = 60 + sub * (slotTargets[0].x - 60 - 24);
+        carryingX = spriteX + 18;
+      } else if (p < 0.28) {
+        carryingIndex = 1;
+        const sub = (p - 0.14) / 0.14;
+        if (sub < 0.4) {
+          const retSub = sub / 0.4;
+          spriteX = (slotTargets[0].x - 24) - retSub * ((slotTargets[0].x - 24) - 60);
+          carryingX = spriteX;
+        } else {
+          const fwdSub = (sub - 0.4) / 0.6;
+          spriteX = 60 + fwdSub * (slotTargets[1].x - 60 - 24);
+          carryingX = spriteX + 18;
+        }
+      } else if (p < 0.44) {
+        carryingIndex = 2;
+        const sub = (p - 0.28) / 0.16;
+        if (sub < 0.4) {
+          const retSub = sub / 0.4;
+          spriteX = (slotTargets[1].x - 24) - retSub * ((slotTargets[1].x - 24) - 60);
+          carryingX = spriteX;
+        } else {
+          const fwdSub = (sub - 0.4) / 0.6;
+          spriteX = 60 + fwdSub * (slotTargets[2].x - 60 - 24);
+          carryingX = spriteX + 18;
+        }
+      } else {
+        spriteX = 90;
+        carryingIndex = -1;
+      }
+
+      drawDataSprite(spriteX, spriteY, bob, isWaving);
+      drawPixelText('資料小精靈莉莉', spriteX, spriteY + 18, '#94a3b8', 'center', 10);
+
+      if (carryingIndex !== -1) {
+        drawPixelRect(carryingX, carryingY, 44, 20, '#1e3a8a', '#64d2ff');
+        drawPixelText(`月結單 #${carryingIndex + 1}`, carryingX + 22, carryingY + 10, '#f1f5f9', 'center', 9);
+      }
+
+      const cardsInQueue = [
+        { inTime: 0.14, outTime: 0.59, label: '月結單 #1' },
+        { inTime: 0.28, outTime: 0.70, label: '月結單 #2' },
+        { inTime: 0.44, outTime: 0.81, label: '月結單 #3' }
+      ];
+
+      let countInQueue = 0;
+      cardsInQueue.forEach((c, idx) => {
+        const slot = slotTargets[idx];
+        if (p >= c.inTime && p < c.outTime) {
+          countInQueue++;
+          drawPixelRect(slot.x, slot.y, 45, 22, '#16223e', '#38bdf8');
+          drawPixelText(c.label, slot.x + 22, slot.y + 11, '#f1f5f9', 'center', 9);
+        } else if (p < c.inTime) {
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 2]);
+          ctx.strokeRect(slot.x, slot.y, 45, 22);
+          ctx.setLineDash([]);
+        }
+      });
+
+      if (p < 0.44) {
+        drawPixelText(`已收集: ${countInQueue} / 3 份 (暫存中)`, 325, 108, '#38efef', 'center', 10);
+      } else if (p < 0.48) {
+        drawPixelText('已集齊 3 份！等待深夜批次', 325, 108, '#34d399', 'center', 10);
+      } else if (p < 0.82) {
+        drawPixelText('批次大量處理中 (不即時應答)', 325, 108, '#fcd34d', 'center', 10);
+      } else {
+        drawPixelText('佇列已清空，批量完成', 325, 108, '#34d399', 'center', 10);
+      }
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(410, 122, 90, 4);
+
+      const robotWorking = p >= 0.48 && p < 0.82;
+      drawRobotProcessor(545, 120, robotWorking, bob, isWaving);
+      drawPixelText('批次處理機械人', 545, 142, robotWorking ? '#34d399' : '#94a3b8', 'center', 10);
+
+      if (robotWorking) {
+        let currentItemProcessing = 1;
+        let prog = (p - 0.48) / (0.82 - 0.48);
+        if (prog < 0.33) currentItemProcessing = 1;
+        else if (prog < 0.66) currentItemProcessing = 2;
+        else currentItemProcessing = 3;
+
+        const subP = (prog * 3) % 1;
+        const moveX = 415 + subP * 85;
+        drawPixelRect(moveX, 110, 42, 20, '#0c4a6e', '#34d399');
+        drawPixelText(`處理 #${currentItemProcessing}`, moveX + 21, 120, '#34d399', 'center', 9);
+      }
+
+      drawPixelRect(640, 75, 140, 95, '#0b1326', p >= 0.82 ? '#34d399' : '#1e293b');
+      drawPixelText('📑 大量產出結果', 710, 95, p >= 0.82 ? '#34d399' : '#64748b', 'center', 12);
+
+      if (p >= 0.82) {
+        drawPixelRect(655, 115, 110, 36, '#064e3b', '#34d399');
+        drawPixelText('一疊完成的月結單 ✓', 710, 133, '#a7f3d0', 'center', 10);
+      } else {
+        drawPixelText('(指定時間才一次產生)', 710, 132, '#475569', 'center', 10);
+      }
+
+      if (p < 0.14) {
+        drawSpeechBubble(spriteX, spriteY - 18, '收集第 1 份月結單！');
+        drawSpeechBubble(205, 88, '佇列先排隊，不即時處理');
+        stepElem.innerText = '步驟 1/4：佇列初始為空！莉莉正在把第 1 份月結單放入佇列暫存，不即時處理。';
+      } else if (p < 0.28) {
+        drawSpeechBubble(spriteX, spriteY - 18, '收集第 2 份月結單！');
+        drawSpeechBubble(205, 88, '資料陸續收集排隊中……');
+        stepElem.innerText = '步驟 2/4：第 1 份已入列！莉莉繼續收集第 2 份月結單，資料先排隊積累。';
+      } else if (p < 0.44) {
+        drawSpeechBubble(spriteX, spriteY - 18, '收集第 3 份月結單！');
+        drawSpeechBubble(205, 88, '收集完畢，等待指定時間！');
+        stepElem.innerText = '步驟 3/4：莉莉收集第 3 份月結單入列。三份全部入列完畢，先收集、後處理！';
+      } else if (p < 0.48) {
+        drawSpeechBubble(205, 88, '已收集 3 份，準備批次！');
+        stepElem.innerText = '步驟 3/4：已收集 3 份月結單！系統等待時鐘轉到指定非繁忙時間。';
+      } else if (p < 0.82) {
+        drawSpeechBubble(50, 8, '時鐘已到深夜！', '#cbd5e1');
+        drawSpeechBubble(545, 88, '深夜大量集中處理！', '#34d399');
+        stepElem.innerText = '步驟 4/4：已收集 3 份，開始批次處理！深夜時段機械人大量逐項運算，節奏沉穩有等待感。';
+      } else {
+        drawSpeechBubble(545, 88, '一併交回全部月結單！', '#34d399');
+        drawSpeechBubble(205, 88, '成批一次過輸出完成！', '#34d399');
+        stepElem.innerText = '完成：全部 3 份月結單一次過完成輸出！完美呈現「先收集，後一次處理」的成批特徵。';
+      }
+
+      drawPixelText('★ 核心概念：先收集、後批量處理、不需即時回應 (整體節奏沉穩，具等待感)', 400, 222, '#64748b', 'center', 11);
+    }
+
+    /* 2. 實時處理動畫（快速節奏、一到達立即處理、即時更新回應、視覺閃爍反饋顯著） */
+    function renderRealtimeAnim(p) {
+      const stepElem = document.getElementById('simStepDesc');
+      const bob = Math.sin(p * Math.PI * 16) * 3;
+      const isCelebrating = celebrateTimer > 0;
+
+      const custX = 80;
+      drawCustomerSprite(custX, 115, bob);
+      drawPixelText('櫃員小客戶小莉', custX, 136, '#94a3b8', 'center', 10);
+
+      drawPixelRect(130, 60, 120, 115, '#0b1326', '#38bdf8');
+      drawPixelText('🏧 櫃員機 (ATM)', 190, 80, '#38bdf8', 'center', 12);
+      drawPixelRect(145, 102, 90, 48, '#111d38', '#22325c');
+      drawPixelText('提款請求: $500', 190, 122, '#f1f5f9', 'center', 10);
+
+      drawSystemOperator(310, 115, -bob, isCelebrating);
+      drawPixelText('系統小隊長大梁', 310, 136, '#94a3b8', 'center', 10);
+
+      const serverX = 470;
+      const isVerifying = p >= 0.22 && p < 0.58;
+      drawRobotProcessor(serverX, 98, isVerifying, bob, isCelebrating);
+      drawPixelText('即時機械人 (處理器)', serverX, 122, isVerifying ? '#34d399' : '#94a3b8', 'center', 10);
+
+      drawPixelRect(serverX - 55, 136, 110, 36, '#0f1c36', isVerifying ? '#34d399' : '#64d2ff');
+      drawPixelText('主記憶體 (RAM)', serverX, 148, isVerifying ? '#34d399' : '#64d2ff', 'center', 11);
+      drawPixelText(isVerifying ? '⚡ 收到即處理！' : '高速待命中', serverX, 162, isVerifying ? '#34d399' : '#64748b', 'center', 10);
+
+      if (isVerifying) {
+        ctx.fillStyle = (Math.floor(p * 30) % 2 === 0) ? '#38efef' : '#34d399';
+        ctx.fillRect(serverX - 45, 133, 90, 2);
+      }
+
+      const resX = 670;
+      drawPixelRect(resX - 60, 60, 120, 115, '#0b1326', p >= 0.58 ? '#34d399' : '#1e293b');
+      drawPixelText('即時應答回傳', resX, 80, p >= 0.58 ? '#34d399' : '#64748b', 'center', 12);
+
+      if (p >= 0.58) {
+        drawPixelRect(resX - 50, 102, 100, 50, '#064e3b', '#34d399');
+        drawPixelText('交易成功！', resX, 120, '#34d399', 'center', 12);
+        drawPixelText('戶口已即時扣款', resX, 138, '#f1f5f9', 'center', 9);
+      } else {
+        drawPixelText('(等待即時運算)', resX, 124, '#475569', 'center', 10);
+      }
+
+      if (p < 0.22) {
+        const subP = p / 0.22;
+        const packetX = 230 + subP * 170;
+        drawPixelRect(packetX, 98, 64, 22, '#0c4a6e', '#38efef');
+        drawPixelText('⚡ 收到即處理 ➔', packetX + 32, 109, '#e0f2fe', 'center', 8.5);
+      } else if (p >= 0.58 && p < 0.88) {
+        const subP = (p - 0.58) / 0.30;
+        const packetX = 530 + subP * 80;
+        drawPixelRect(packetX, 98, 64, 22, '#064e3b', '#34d399');
+        drawPixelText('⚡ 即時結果 ➔', packetX + 32, 109, '#a7f3d0', 'center', 9);
+      }
+
+      if (p < 0.22) {
+        drawSpeechBubble(custX, 85, '按鍵提款！');
+        drawSpeechBubble(310, 85, '資料一到，立場送到系統！', '#38bdf8');
+        stepElem.innerText = '步驟 1/3：櫃員小客戶小莉一按提款，資料一到達便迅速送入系統，絕不排隊等待！';
+      } else if (p < 0.58) {
+        drawSpeechBubble(serverX, 68, '⚡ 收到即處理！快速更新！', '#34d399');
+        stepElem.innerText = '步驟 2/3：收到資料後立即處理！即時機械人與主記憶體高速運算，瞬間驗證並同步扣款。';
+      } else {
+        drawSpeechBubble(resX, 50, '即時回應成功！', '#34d399');
+        drawSpeechBubble(custX, 85, '馬上拿到結果！', '#34d399');
+        stepElem.innerText = '步驟 3/3：極速回傳結果！小客戶小莉立刻得到最貼近現況的即時應答，呈現即時處理特性。';
+      }
+
+      drawPixelText('★ 核心概念：收到即處理、極短回應時間、必須即時回應 (整體節奏迅速敏捷)', 400, 222, '#64748b', 'center', 11);
+    }
+
+    /* 3. 並行式處理動畫 */
+    function renderParallelAnim(p) {
+      const stepElem = document.getElementById('simStepDesc');
+      const bob = Math.sin(p * Math.PI * 8) * 2;
+      const isCelebrating = celebrateTimer > 0;
+
+      drawPixelRect(24, 20, 752, 185, '#091122', '#38bdf8');
+      drawPixelText('💻 同一部電腦 (Single Computer)', 160, 36, '#38bdf8', 'center', 13);
+      drawPixelText('內部多處理器・共用記憶體', 650, 36, '#94a3b8', 'center', 11);
+
+      drawSystemOperator(70, 115, bob, isCelebrating);
+      drawPixelText('核心隊長啊梁', 70, 136, '#94a3b8', 'center', 10);
+
+      const isWorking = p >= 0.22 && p < 0.75;
+      drawMemoryCrystal(440, 70, '💎 共用記憶體水晶 (Shared Memory)', isWorking);
+
+      const robots = [
+        { x: 260, label: '處理器 P1', task: '子工作 X' },
+        { x: 440, label: '處理器 P2', task: '子工作 Y' },
+        { x: 620, label: '處理器 P3', task: '子工作 Z' }
+      ];
+
+      robots.forEach((r) => {
+        ctx.strokeStyle = isWorking ? '#34d399' : '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(r.x, 90);
+        ctx.lineTo(r.x, 120);
+        ctx.stroke();
+
+        drawRobotProcessor(r.x, 142, isWorking, -bob, isCelebrating);
+        drawPixelText(r.label, r.x, 166, isWorking ? '#34d399' : '#94a3b8', 'center', 11);
+        drawPixelText(r.task, r.x, 180, isWorking ? '#38bdf8' : '#64748b', 'center', 10);
+      });
+
+      if (p < 0.25) {
+        const subP = p / 0.25;
+        drawPixelRect(110 + subP * 60, 120, 68, 22, '#16223e', '#38bdf8');
+        drawPixelText('拆分子工作', 144 + subP * 60, 131, '#f1f5f9', 'center', 9);
+      } else if (isWorking) {
+        robots.forEach((r, idx) => {
+          const pulse = (Math.floor(p * 18) + idx) % 2;
+          ctx.fillStyle = pulse ? '#34d399' : '#38bdf8';
+          ctx.fillRect(r.x - 3, 102, 6, 6);
+        });
+      }
+
+      if (p < 0.25) {
+        drawSpeechBubble(70, 85, '我來分工：X、Y、Z！', '#38bdf8');
+        stepElem.innerText = '步驟 1/3：核心隊長啊梁把工作拆成 X、Y、Z 三個子工作，交給同部電腦的三個處理器。';
+      } else if (p < 0.75) {
+        drawSpeechBubble(440, 36, '三位處理器同時從共用水晶讀寫！', '#34d399');
+        drawSpeechBubble(260, 110, '同時算 X！', '#34d399');
+        drawSpeechBubble(620, 110, '同時算 Z！', '#34d399');
+        stepElem.innerText = '步驟 2/3：同一部電腦內的三個處理器同時工作，並從同一個共用記憶體水晶存取資料！';
+      } else {
+        drawSpeechBubble(440, 110, 'X、Y、Z 同時完成合併！', '#34d399');
+        stepElem.innerText = '步驟 3/3：各子工作同時完成並迅速合併！注意：有次序相依的接力賽式工作無法受益於並行處理。';
+      }
+
+      drawPixelText('★ 核心概念：同一部電腦、不同處理器、共用記憶體（接力型工作受限）', 400, 222, '#64748b', 'center', 11);
+    }
+
+    /* 4. 分布式處理動畫 */
+    function renderDistributedAnim(p) {
+      const stepElem = document.getElementById('simStepDesc');
+      const bob = Math.sin(p * Math.PI * 8) * 2;
+      const isCelebrating = celebrateTimer > 0;
+
+      drawPixelRect(240, 18, 320, 52, '#0c152a', '#38bdf8');
+      drawPixelText('🌐 高速網絡中心 (Network Hub)', 400, 34, '#38bdf8', 'center', 13);
+      drawPixelText('必須透過網絡傳送・各電腦記憶體不共用', 400, 52, '#94a3b8', 'center', 10);
+
+      drawSystemOperator(265, 42, bob, isCelebrating);
+      drawDataSprite(535, 42, -bob, isCelebrating);
+
+      const nodes = [
+        { x: 30, y: 104, label: '電腦 A', task: '子工作 X' },
+        { x: 290, y: 104, label: '電腦 B', task: '子工作 Y' },
+        { x: 550, y: 104, label: '電腦 C', task: '子工作 Z' }
+      ];
+
+      const isDistributing = p >= 0.2 && p < 0.75;
+
+      nodes.forEach((n) => {
+        ctx.strokeStyle = isDistributing ? '#38efef' : '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(400, 70);
+        ctx.lineTo(n.x + 110, n.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawPixelRect(n.x, n.y, 220, 92, '#091122', isDistributing ? '#34d399' : '#22325c');
+        drawPixelText(`💻 ${n.label} (獨立電腦)`, n.x + 110, n.y + 18, '#f1f5f9', 'center', 12);
+
+        drawRobotProcessor(n.x + 40, n.y + 58, isDistributing, -bob, isCelebrating);
+        drawPixelText(n.task, n.x + 40, n.y + 80, isDistributing ? '#34d399' : '#64748b', 'center', 10);
+
+        drawMemoryCrystal(n.x + 140, n.y + 54, '獨立記憶體(不共用)', isDistributing);
+      });
+
+      if (isDistributing) {
+        const subP = ((p - 0.2) / 0.55 * 3) % 1;
+        nodes.forEach(n => {
+          const packetX = 400 + (n.x + 110 - 400) * subP;
+          const packetY = 70 + (n.y - 70) * subP;
+          drawPixelRect(packetX - 6, packetY - 6, 12, 12, '#0c4a6e', '#38efef');
+        });
+      }
+
+      if (p < 0.2) {
+        drawSpeechBubble(265, 12, '準備經網絡分派！', '#38bdf8');
+        stepElem.innerText = '步驟 1/3：協調員透過網絡信使，準備將工作 X、Y、Z 分送到不同獨立電腦。';
+      } else if (p < 0.75) {
+        drawSpeechBubble(400, 8, '經網絡傳送到各電腦！', '#38efef');
+        drawSpeechBubble(140, 94, '電腦 A 獨立運算！', '#34d399');
+        drawSpeechBubble(660, 94, '電腦 C 記憶體不共用！', '#34d399');
+        stepElem.innerText = '步驟 2/3：工作【透過網絡】送到電腦 A、B、C；各電腦有自己記憶體，【記憶體不共用】！';
+      } else {
+        drawSpeechBubble(400, 8, '經網絡回傳合併完成！', '#34d399');
+        stepElem.innerText = '步驟 3/3：各獨立電腦經網絡回傳結果合併！可按需要隨時增減電腦，具有高可擴縮性。';
+      }
+
+      drawPixelText('★ 核心概念：不同電腦、記憶體不共用、透過網絡協同（高可擴縮性）', 400, 222, '#64748b', 'center', 11);
+    }
+
+    /* Quiz Render & Handlers */
+    function renderQuiz(modeKey) {
+      const modeData = MODES_DATA[modeKey];
+      const q = modeData.question;
+      const state = userAnswers[modeKey];
+      const bState = branchStates[modeKey];
+
+      const lockMask = document.getElementById('quizLockedMask');
+      if (bState.completed || bState.skipped) {
+        lockMask.className = 'quiz-locked-mask';
+      } else {
+        lockMask.className = 'quiz-locked-mask show';
+      }
+
+      document.getElementById('quizNumTitle').innerText = q.qNum;
+      document.getElementById('quizStemText').innerText = q.stem;
+
+      const container = document.getElementById('optionsContainer');
+      container.innerHTML = '';
+
+      q.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.innerHTML = `<span class="opt-badge">${opt.key}</span><span>${opt.text}</span>`;
+        btn.onclick = () => handleAnswer(modeKey, opt.key);
+
+        if (state.answered) {
+          btn.disabled = true;
+          if (opt.key === q.correctAnswer) {
+            btn.classList.add('correct');
+          } else if (opt.key === state.selectedKey) {
+            btn.classList.add('wrong');
+          }
+        }
+        container.appendChild(btn);
+      });
+
+      const fbBox = document.getElementById('feedbackBox');
+      const retryBtn = document.getElementById('btnRetryQuiz');
+      const nextBtn = document.getElementById('btnNextMode');
+
+      if (state.answered) {
+        fbBox.className = 'feedback-box show ' + (state.correct ? 'is-correct' : 'is-wrong');
+        document.getElementById('feedbackTitle').innerText = state.correct ? '🎉 答對了！恭喜！' : '❌ 答案不正確，請再思考！';
+        document.getElementById('feedbackExplanation').innerText = q.explanation;
+        
+        retryBtn.style.display = state.correct ? 'none' : 'inline-flex';
+        nextBtn.style.display = 'inline-flex';
+      } else {
+        fbBox.className = 'feedback-box';
+        retryBtn.style.display = 'none';
+        nextBtn.style.display = 'none';
+      }
+
+      updateScoreBadge();
+    }
+
+    function handleAnswer(modeKey, selectedKey) {
+      const q = MODES_DATA[modeKey].question;
+      const isCorrect = (selectedKey === q.correctAnswer);
+
+      userAnswers[modeKey] = {
+        answered: true,
+        correct: isCorrect,
+        selectedKey: selectedKey
+      };
+
+      const tag = document.getElementById(`tag-${modeKey}`);
+      const modeBtn = document.getElementById(`btn-${modeKey}`);
+      if (isCorrect) {
+        playPixelBeep('correct');
+        tag.innerText = '已答對 ✓';
+        modeBtn.classList.add('solved');
+      } else {
+        playPixelBeep('hint');
+        tag.innerText = '需重試 ✗';
+        modeBtn.classList.remove('solved');
+      }
+
+      renderQuiz(modeKey);
+      checkAllCompleted();
+    }
+
+    function retryCurrentQuiz() {
+      userAnswers[currentMode] = {
+        answered: false,
+        correct: false,
+        selectedKey: null
+      };
+      const tag = document.getElementById(`tag-${currentMode}`);
+      tag.innerText = branchStates[currentMode].completed ? '對話完成' : '未作答';
+      document.getElementById(`btn-${currentMode}`).classList.remove('solved');
+
+      renderQuiz(currentMode);
+    }
+
+    function goToNextMode() {
+      const order = MODES_LIST;
+      const currentIndex = order.indexOf(currentMode);
+      const nextMode = order[(currentIndex + 1) % order.length];
+      selectMode(nextMode);
+      scrollToTopSection();
+    }
+
+    function updateScoreBadge() {
+      let answeredCount = 0;
+      let scoreCount = 0;
+      Object.keys(userAnswers).forEach(key => {
+        if (userAnswers[key].answered) answeredCount++;
+        if (userAnswers[key].correct) scoreCount++;
+      });
+      document.getElementById('scoreIndicator').innerText = `進度: ${answeredCount} / 4 | 得分: ${scoreCount}`;
+    }
+
+    function checkAllCompleted() {
+      const keys = Object.keys(userAnswers);
+      const allDone = keys.every(k => userAnswers[k].answered && userAnswers[k].correct);
+      
+      if (allDone) {
+        let totalScore = keys.filter(k => userAnswers[k].correct).length;
+        document.getElementById('finalScoreText').innerText = `得分：${totalScore} / 4`;
+        document.getElementById('finishModal').style.display = 'flex';
+      }
+    }
+
+    function resetEntireActivity() {
+      document.getElementById('finishModal').style.display = 'none';
+      Object.keys(userAnswers).forEach(k => {
+        userAnswers[k] = { answered: false, correct: false, selectedKey: null };
+        branchStates[k] = { node1Done: false, node2Done: false, completed: false, skipped: false, currentNode: 1, waitingChoice: false, badgeUnlocked: false };
+        document.getElementById(`tag-${k}`).innerText = '未作答';
+        document.getElementById(`btn-${k}`).classList.remove('solved');
+        document.getElementById(`btn-${k}`).classList.remove('dialogue-done');
+      });
+      selectMode('batch');
+      renderAllBadgeOverviews();
+      scrollToTopSection();
+    }
+
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>
