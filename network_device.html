@@ -1,0 +1,2996 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>前路漫漫 - 網絡探險：中學篇</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #0a0f0d;
+    --bg-panel: #111a15;
+    --bg-card: #16241c;
+    --bg-card-hover: #1e3328;
+    --forest-green: #1b4d36;
+    --moss-green: #4ade80;
+    --bright-moss: #22c55e;
+    --lime-accent: #a3e635;
+    --amber-gold: #f59e0b;
+    --orange-gold: #d97706;
+    --alert-red: #ef4444;
+    --border-dark: #233d2e;
+    --border-bright: #34d399;
+    --text-main: #f0fdf4;
+    --text-muted: #86a78f;
+    --text-gold: #fcd34d;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: 'DotGothic16', 'Noto Sans TC', monospace;
+    position: fixed;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-image: 
+      radial-gradient(circle at 50% 15%, rgba(34, 197, 94, 0.12) 0%, transparent 65%),
+      radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.08) 0%, transparent 55%),
+      linear-gradient(#080d0a, #0d1410);
+  }
+
+  /* Retro CRT scanlines */
+  body::after {
+    content: " ";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(18, 25, 20, 0) 50%, rgba(0, 0, 0, 0.32) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.45;
+  }
+
+  /* Portrait Suggestion Banner */
+  #portrait-hint-banner {
+    position: absolute;
+    top: calc(var(--safe-top) + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(22, 36, 28, 0.95);
+    border: 2px solid var(--amber-gold);
+    color: var(--text-gold);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 20px;
+    z-index: 500;
+    display: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    pointer-events: auto;
+  }
+
+  @media (orientation: portrait) {
+    #portrait-hint-banner {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+
+  #game-container {
+    width: 100%;
+    height: 100%;
+    max-width: 1024px;
+    max-height: 768px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 10px) calc(var(--safe-bottom) + 8px) calc(var(--safe-left) + 10px);
+    border: 3px solid #1f3d2a;
+    background: rgba(13, 20, 16, 0.94);
+    box-shadow: 0 0 35px rgba(34, 197, 94, 0.15);
+  }
+
+  /* Fixed Watermark */
+  .author-tag {
+    position: absolute;
+    right: calc(var(--safe-right) + 14px);
+    bottom: calc(var(--safe-bottom) + 8px);
+    font-size: 14px;
+    color: var(--moss-green);
+    letter-spacing: 2px;
+    text-shadow: 0 0 8px rgba(74, 222, 128, 0.6);
+    pointer-events: none;
+    z-index: 100;
+    font-weight: 700;
+  }
+
+  /* Top HUD: Top-Left clear for Safari iPad fullscreen/tab button */
+  .top-hud {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 0 6px;
+    margin-left: 88px; /* Safe iPad top-left area */
+    z-index: 50;
+    flex-shrink: 0;
+  }
+
+  .pixel-tag {
+    border: 2px solid var(--border-bright);
+    min-height: 38px;
+    padding: 6px 14px;
+    background: #0d1611;
+    font-size: 15px;
+    box-shadow: 2px 2px 0px var(--forest-green);
+    color: var(--text-gold);
+    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* Pixel Buttons - Touch target >= 44px */
+  .pixel-btn {
+    min-height: 44px;
+    min-width: 44px;
+    background: var(--forest-green);
+    border: 2px solid var(--moss-green);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 8px 18px;
+    cursor: pointer;
+    text-shadow: 1px 1px 0 #000;
+    box-shadow: 3px 3px 0 #0b2417;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.08s ease, background 0.1s ease;
+    touch-action: manipulation;
+  }
+
+  .pixel-btn:active, .pixel-btn.active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #0b2417;
+    background: #236546;
+  }
+
+  .pixel-btn.secondary {
+    background: #1c2620;
+    border-color: #4b6353;
+    color: #cbd5e1;
+    box-shadow: 3px 3px 0 #0e1410;
+  }
+
+  .pixel-btn.secondary:active {
+    background: #28372e;
+  }
+
+  .pixel-btn.accent {
+    background: #a16207;
+    border-color: var(--amber-gold);
+    color: #fff;
+    box-shadow: 3px 3px 0 #573302;
+  }
+
+  .pixel-btn.accent:active {
+    background: #ca8a04;
+  }
+
+  /* ================== SCREEN 1: INTRO ================== */
+  #screen-intro {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 16px;
+    padding: 10px;
+  }
+
+  .title-glitch {
+    font-size: clamp(38px, 6vw, 54px);
+    font-weight: 900;
+    color: #f0fdf4;
+    letter-spacing: 6px;
+    text-shadow: 3px 3px 0 #15803d, -3px -3px 0 #b45309;
+    animation: retroPulse 2s infinite alternate;
+  }
+
+  @keyframes retroPulse {
+    0% { transform: scale(1); text-shadow: 3px 3px 0 #15803d, -3px -3px 0 #b45309; }
+    100% { transform: scale(1.02); text-shadow: 4px 4px 0 #16a34a, -4px -4px 0 #d97706; }
+  }
+
+  .subtitle {
+    font-size: clamp(18px, 3.2vw, 24px);
+    color: var(--moss-green);
+    text-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
+    margin-top: -4px;
+    font-weight: 700;
+  }
+
+  .game-flow-badge {
+    background: rgba(34, 197, 94, 0.1);
+    border: 2px dashed #22c55e;
+    padding: 10px 18px;
+    border-radius: 4px;
+    font-size: 15px;
+    color: #e2e8f0;
+    line-height: 1.4;
+    max-width: 90%;
+  }
+
+  .pixel-loader-box {
+    width: 290px;
+    height: 20px;
+    border: 2px solid var(--moss-green);
+    background: #080d0a;
+    padding: 2px;
+    margin-top: 8px;
+  }
+
+  .pixel-loader-bar {
+    width: 0%;
+    height: 100%;
+    background: repeating-linear-gradient(90deg, var(--lime-accent), var(--lime-accent) 12px, #166534 12px, #166534 16px);
+    transition: width 0.08s linear;
+  }
+
+  /* ================== SCREEN 2: BUILDER ================== */
+  #screen-builder {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+  }
+
+  .mission-header {
+    background: #111c15;
+    border: 2px solid var(--border-dark);
+    padding: 8px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .mission-title {
+    font-size: 17px;
+    color: var(--moss-green);
+    font-weight: bold;
+  }
+
+  .mission-scenario {
+    font-size: 13.5px;
+    color: #9ab3a1;
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .slots-container {
+    background: #0b120e;
+    border: 2px solid #1c3324;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    overflow-x: auto;
+    min-height: 124px;
+    position: relative;
+    gap: 12px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cable-wire {
+    position: absolute;
+    height: 6px;
+    top: 50%;
+    left: 40px;
+    right: 40px;
+    background: #1f3325;
+    z-index: 1;
+    transform: translateY(-50%);
+  }
+
+  .cable-wire.active-valid {
+    background: repeating-linear-gradient(90deg, #22c55e, #22c55e 12px, #0f3d1b 12px, #0f3d1b 20px);
+    box-shadow: 0 0 12px #22c55e;
+    animation: wireFlow 1s infinite linear;
+  }
+
+  .cable-wire.active-invalid {
+    background: repeating-linear-gradient(90deg, #ef4444, #ef4444 12px, #521217 12px, #521217 20px);
+    box-shadow: 0 0 10px #ef4444;
+  }
+
+  @keyframes wireFlow {
+    from { background-position: 0 0; }
+    to { background-position: 40px 0; }
+  }
+
+  .slot-node {
+    position: relative;
+    z-index: 2;
+    min-width: 140px;
+    min-height: 100px;
+    border: 2px dashed #3a5c44;
+    background: rgba(18, 29, 22, 0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .slot-node:hover, .slot-node.slot-hover {
+    border-color: var(--moss-green);
+    background: rgba(28, 54, 38, 0.96);
+    box-shadow: 0 0 12px rgba(74, 222, 128, 0.4);
+  }
+
+  .slot-node.filled {
+    border-style: solid;
+    border-color: var(--amber-gold);
+    background: #1c2e22;
+  }
+
+  .slot-title-text {
+    font-size: 13px;
+    color: var(--moss-green);
+    font-weight: bold;
+  }
+
+  .slot-sub-text {
+    font-size: 11.5px;
+    color: #94a3b8;
+    margin-top: 4px;
+    line-height: 1.25;
+  }
+
+  .inventory-pool {
+    background: #0d1611;
+    border: 2px solid #1a2e21;
+    padding: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-content: flex-start;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .device-card {
+    width: 142px;
+    min-height: 110px;
+    background: var(--bg-card);
+    border: 2px solid #284432;
+    padding: 6px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.08s ease, border-color 0.1s ease;
+    touch-action: none; /* enable smooth custom dragging on iOS */
+  }
+
+  .device-card:hover {
+    background: var(--bg-card-hover);
+    border-color: #3b664a;
+  }
+
+  .device-card:active {
+    transform: scale(0.97);
+  }
+
+  .device-card.locked {
+    filter: brightness(0.85);
+    border-color: #435248;
+  }
+
+  .device-card.selected {
+    border-color: var(--amber-gold);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);
+    transform: scale(1.02);
+  }
+
+  .device-card.placed {
+    opacity: 0.35;
+    pointer-events: none;
+    border: 2px dashed #23382b;
+  }
+
+  .device-icon {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .device-name {
+    font-size: 12.5px;
+    text-align: center;
+    line-height: 1.25;
+    color: #f0fdf4;
+    font-weight: 700;
+  }
+
+  .device-desc-mini {
+    font-size: 10px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.2;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .lock-badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    background: #991b1b;
+    color: #fff;
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 2px;
+    font-weight: bold;
+  }
+
+  .builder-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .build-status {
+    font-size: 13.5px;
+    color: #e2e8f0;
+  }
+
+  /* Floating Drag Ghost for iPad */
+  #drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    width: 120px;
+    background: rgba(27, 77, 54, 0.95);
+    border: 2px solid var(--amber-gold);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    padding: 8px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transform: translate(-50%, -50%);
+  }
+
+  /* ================== SCREEN 3: MAZE ================== */
+  #screen-maze {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+  }
+
+  .maze-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #111c15;
+    border: 2px solid var(--border-dark);
+    padding: 6px 10px;
+    font-size: 13.5px;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .maze-difficulty-pill {
+    background: #182c1f;
+    border: 1px solid var(--moss-green);
+    color: var(--lime-accent);
+    padding: 2px 8px;
+    font-size: 12px;
+    border-radius: 3px;
+    font-weight: bold;
+  }
+
+  /* Maze layout: adapts for Landscape and Portrait iPad */
+  .maze-main-layout {
+    flex: 1;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    position: relative;
+  }
+
+  #maze-canvas-wrap {
+    position: relative;
+    border: 3px solid #2e593d;
+    box-shadow: 0 0 16px rgba(34, 197, 94, 0.2);
+    background: #050806;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  canvas#mazeCanvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  /* Responsive iPad Touch D-Pad Layout */
+  .d-pad-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px;
+    background: rgba(13, 22, 17, 0.85);
+    border: 2px solid #244431;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+
+  .d-pad-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  /* Generous 56px touch target for thumbs */
+  .d-btn {
+    width: 56px;
+    height: 56px;
+    background: #172b1f;
+    border: 2px solid var(--moss-green);
+    color: #f0fdf4;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 2px 2px 0 #0b1a12;
+    cursor: pointer;
+    touch-action: none;
+    transition: transform 0.05s ease, background 0.08s ease;
+  }
+
+  .d-btn:active, .d-btn.pressed {
+    background: var(--forest-green);
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 #000;
+  }
+
+  /* Portrait mode adjustments: stack layout */
+  @media (orientation: portrait) {
+    .maze-main-layout {
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+    }
+    .d-pad-container {
+      width: 100%;
+      max-width: 240px;
+      margin-top: 4px;
+    }
+  }
+
+  /* Exit Warning Toast */
+  #maze-toast {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(185, 28, 28, 0.95);
+    border: 2px solid #f87171;
+    color: #fff;
+    padding: 6px 14px;
+    font-size: 13.5px;
+    border-radius: 4px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.2s ease;
+    text-align: center;
+    max-width: 90%;
+  }
+
+  /* ================== MODALS ================== */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 10, 7, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pixel-box {
+    background: #111a14;
+    border: 3px solid var(--moss-green);
+    box-shadow: 0 0 25px rgba(34, 197, 94, 0.25), inset 0 0 12px rgba(245, 158, 11, 0.1);
+    width: 100%;
+    max-width: 560px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-title {
+    font-size: 18px;
+    color: var(--moss-green);
+    border-bottom: 2px dashed #24422e;
+    padding-bottom: 6px;
+    font-weight: bold;
+  }
+
+  .quiz-q {
+    font-size: 16px;
+    line-height: 1.5;
+    color: #f0fdf4;
+  }
+
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .opt-btn {
+    text-align: left;
+    font-size: 15px;
+    min-height: 48px; /* Large touch target for iPad */
+    padding: 10px 14px;
+    border: 2px solid #2d4a36;
+    background: #18261e;
+    color: #f0fdf4;
+    cursor: pointer;
+    font-family: inherit;
+    line-height: 1.4;
+    display: flex;
+    align-items: center;
+    transition: background 0.1s ease;
+  }
+
+  .opt-btn:active {
+    border-color: var(--moss-green);
+    background: #243d2f;
+  }
+
+  .opt-btn.correct {
+    border-color: var(--bright-moss) !important;
+    background: #0f3d1b !important;
+    box-shadow: 0 0 8px var(--bright-moss);
+  }
+
+  .opt-btn.wrong {
+    border-color: var(--alert-red) !important;
+    background: #471115 !important;
+  }
+
+  .quiz-feedback {
+    min-height: 42px;
+    font-size: 14px;
+    padding: 8px 12px;
+    background: #0a110d;
+    border-left: 3px solid #4a6b54;
+    line-height: 1.4;
+  }
+
+  .quiz-feedback.success {
+    border-color: var(--bright-moss);
+    color: #86efac;
+  }
+
+  .quiz-feedback.error {
+    border-color: var(--alert-red);
+    color: #fca5a5;
+  }
+
+  .summary-card {
+    background: #0c140f;
+    border: 2px solid var(--forest-green);
+    padding: 12px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #cbd5e1;
+  }
+
+  .summary-card b {
+    color: var(--text-gold);
+  }
+
+  /* ================== SCREEN 4: ENDING ================== */
+  #screen-ending {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px;
+    gap: 10px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ending-heading {
+    font-size: clamp(26px, 4.5vw, 36px);
+    color: var(--text-gold);
+    text-shadow: 2px 2px 0 #92400e, 0 0 15px rgba(245, 158, 11, 0.4);
+    font-weight: 900;
+  }
+
+  .lottery-stage {
+    background: #0d1712;
+    border: 3px solid var(--border-bright);
+    padding: 12px;
+    width: 100%;
+    max-width: 490px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 0 20px rgba(34, 197, 94, 0.2);
+  }
+
+  .high-score-bonus-notice {
+    font-size: 13.5px;
+    color: #fde047;
+    background: rgba(234, 179, 8, 0.15);
+    border: 1px dashed #eab308;
+    padding: 6px 12px;
+    line-height: 1.4;
+    border-radius: 3px;
+  }
+
+  .letter-box {
+    width: 84px;
+    height: 84px;
+    background: #17281e;
+    border: 3px solid var(--amber-gold);
+    box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 52px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 2px 2px 0 #000;
+  }
+
+  .gift-claim-text {
+    font-size: 18px;
+    color: var(--moss-green);
+    text-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+    font-weight: bold;
+    min-height: 28px;
+  }
+
+  .prob-table {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #8fa697;
+  }
+
+  .prob-chip {
+    background: #152219;
+    border: 1px solid #2d4533;
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+
+  svg.p-icon {
+    image-rendering: pixelated;
+  }
+</style>
+</head>
+<body>
+
+<!-- Gentle Portrait Hint (iPad Safari friendly) -->
+<div id="portrait-hint-banner">
+  <span>💡 建議將 iPad 橫向遊玩以獲得最佳網絡探險體驗</span>
+</div>
+
+<!-- Floating Drag Ghost for iPad touch drag -->
+<div id="drag-ghost">
+  <div id="drag-ghost-icon"></div>
+  <div id="drag-ghost-name" style="font-size:12px; color:#fff; font-weight:bold;"></div>
+</div>
+
+<div id="game-container">
+  <!-- Top bar HUD (Top-Left clear for Safari iPad fullscreen) -->
+  <div class="top-hud">
+    <div class="pixel-tag" id="hud-level">關卡：1 / 4</div>
+    <div class="pixel-tag" id="hud-score">總分：0</div>
+  </div>
+
+  <!-- FIXED WATERMARK -->
+  <div class="author-tag">哈地出品</div>
+
+  <!-- ================= SCREEN 1: LOADING & INTRO ================= -->
+  <div class="screen" id="screen-intro">
+    <div style="margin-top: -10px;">
+      <div class="title-glitch">前路漫漫</div>
+      <div class="subtitle">網絡探險：中學篇</div>
+    </div>
+
+    <div class="game-flow-badge">中學網絡概念實戰 ｜ 共 4 關：答題認證 → 設備組裝 → 路由迷宮</div>
+
+    <!-- Retro Canvas Banner -->
+    <canvas id="introCanvas" width="360" height="100" style="background:#09120c; border:2px solid #1f3827;"></canvas>
+
+    <div id="loading-box" style="display:flex; flex-direction:column; align-items:center;">
+      <div style="font-size:13px; color:var(--moss-green); margin-bottom:4px;">網絡設備初始化中...</div>
+      <div class="pixel-loader-box">
+        <div class="pixel-loader-bar" id="loadBar"></div>
+      </div>
+    </div>
+
+    <button id="btn-enter" class="pixel-btn accent hidden" style="font-size: 20px; padding: 12px 36px;">
+      ▶ 點擊進入遊戲
+    </button>
+  </div>
+
+  <!-- ================= SCREEN 2: MISSION & BUILDER ================= -->
+  <div class="screen hidden" id="screen-builder">
+    <div class="mission-header">
+      <div style="max-width: 80%;">
+        <div class="mission-title" id="stage-title">關卡載入中...</div>
+        <div class="mission-scenario" id="stage-desc">情境任務說明載入中...</div>
+      </div>
+      <button class="pixel-btn secondary" id="btn-hint" style="font-size:13px; padding:6px 12px;">
+        💡 提示 (-25分)
+      </button>
+    </div>
+
+    <div class="workspace">
+      <!-- Wiring Slot Area -->
+      <div class="slots-container" id="slotsArea">
+        <div class="cable-wire" id="wireVisual"></div>
+        <!-- Injected slots -->
+      </div>
+
+      <!-- Device Staging Area -->
+      <div style="display:flex; flex-direction:column; gap:4px; min-height:0;">
+        <div style="font-size:12.5px; color:var(--moss-green); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+          <span>📦 可選實體設備區（支援拖放至插槽，或點擊設備後點擊上方插槽放入）</span>
+          <span id="selected-device-indicator" style="color:var(--text-gold); font-weight:bold;">未選擇設備</span>
+        </div>
+        <div class="inventory-pool" id="inventoryArea">
+          <!-- Injected devices -->
+        </div>
+      </div>
+    </div>
+
+    <div class="builder-actions">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button class="pixel-btn secondary" id="btn-reset-assembly" style="font-size:13px; padding:8px 14px;">
+          ↺ 清除並重排
+        </button>
+        <span class="build-status" id="buildFeedbackText">請點擊設備回答問題進行解鎖</span>
+      </div>
+      <button class="pixel-btn accent" id="btn-start-route" style="font-size:16px;">
+        ⚡ 開始路由 ▶
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= SCREEN 3: MAZE ================= -->
+  <div class="screen hidden" id="screen-maze">
+    <div class="maze-hud">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="maze-stage-name" style="color:var(--moss-green); font-weight:bold;">關卡 1 迷宮</span>
+        <span class="maze-difficulty-pill" id="maze-difficulty-tag">難度：入門</span>
+        <span style="font-size:12.5px; color:#9ab3a1;" id="maze-scale-tag">規模：11×9 ｜ 提示：分岔極少</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span id="maze-mode-tag" class="hidden" style="color:var(--lime-accent); font-weight:bold; border:1px solid #4ade80; padding:2px 8px; font-size:12px; background:#0d1d14;">傳輸模式：正常</span>
+        <span id="maze-status-tag" style="color:var(--text-gold); font-weight:bold;">路由狀態：待確認</span>
+        <span id="maze-timer" style="color:var(--text-gold); font-weight:bold;">剩餘時間：25 秒</span>
+      </div>
+    </div>
+
+    <div class="maze-main-layout">
+      <div id="maze-canvas-wrap">
+        <canvas id="mazeCanvas" width="480" height="384"></canvas>
+        <div id="maze-toast" class="hidden">出口沒有回應……請檢查網絡組裝</div>
+      </div>
+
+      <!-- iPad Touch D-Pad with continuous press support -->
+      <div class="d-pad-container">
+        <div class="d-pad-row">
+          <div class="d-btn" id="dpad-up" aria-label="向上">▲</div>
+        </div>
+        <div class="d-pad-row">
+          <div class="d-btn" id="dpad-left" aria-label="向左">◀</div>
+          <div class="d-btn" id="dpad-down" aria-label="向下">▼</div>
+          <div class="d-btn" id="dpad-right" aria-label="向右">▶</div>
+        </div>
+        <div style="font-size:11px; color:#8fa697; margin-top:4px; text-align:center;">
+          按住可持續移動<br>支援 WASD / 鍵盤
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCREEN 4: ENDING ================= -->
+  <div class="screen hidden" id="screen-ending">
+    <div class="ending-heading">前路漫漫是如何走過</div>
+    <div style="font-size:15px; color:#cbd5e1;">中學網絡拓撲與通訊設備探險圓滿成功！</div>
+
+    <div style="display:flex; gap:12px; justify-content:center; margin: 4px 0; flex-wrap:wrap;">
+      <div class="pixel-tag" id="end-final-score">最終總分：0</div>
+      <div class="pixel-tag" id="end-completion-tag" style="border-color:var(--bright-moss); color:var(--bright-moss);">
+        🏅 通關進度：全數完成
+      </div>
+    </div>
+
+    <div class="lottery-stage">
+      <div style="font-size:15px; color:var(--moss-green); font-weight:bold;">✨ 探險紀念字母隨機抽獎 ✨</div>
+      
+      <!-- High Score Bonus Notice (>= 2500 points) -->
+      <div class="high-score-bonus-notice hidden" id="high-score-notice">
+        分數超過2500分的話，a、b、c出現的機率提升1.5%<br>
+        <span style="color:var(--moss-green); font-weight:bold;">（已套用高分加成）</span>
+      </div>
+
+      <div class="letter-box" id="lottery-letter">?</div>
+      <div class="gift-claim-text" id="gift-claim-text">點擊下方按鈕揭曉！</div>
+      <button class="pixel-btn accent" id="btn-draw-lottery" style="font-size:15px; padding:8px 24px;">
+        🎲 抽取專屬字母
+      </button>
+
+      <div style="font-size:12px; color:#8fa697; margin-top:4px;">各字母出現機率標準：</div>
+      <div class="prob-table" id="prob-table-container">
+        <span class="prob-chip">A: 3.5%</span>
+        <span class="prob-chip">B: 6.5%</span>
+        <span class="prob-chip">C: 10%</span>
+        <span class="prob-chip">D: 10%</span>
+        <span class="prob-chip">E: 15%</span>
+        <span class="prob-chip">F: 20%</span>
+        <span class="prob-chip">G: 35%</span>
+      </div>
+      <div style="font-size:11px; color:#8fa697;" id="prob-table-note">（總計 100% 隨機權重抽樣）</div>
+    </div>
+
+    <button class="pixel-btn" id="btn-play-again" style="margin-top:6px;">
+      🔄 再玩一次
+    </button>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <!-- Quiz Modal -->
+  <div class="modal-overlay hidden" id="modal-quiz">
+    <div class="pixel-box">
+      <div class="modal-title" id="quiz-device-title">設備認證測驗</div>
+      <div class="quiz-q" id="quiz-question">題目載入中...</div>
+      <div class="quiz-options" id="quiz-options-container"></div>
+      <div class="quiz-feedback" id="quiz-feedback">請選擇答案以解鎖該設備。</div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="pixel-btn secondary hidden" id="btn-quiz-retry">再試一次</button>
+        <button class="pixel-btn hidden" id="btn-quiz-confirm">確定解鎖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Easter Egg Choice Modal (Stage 3) -->
+  <div class="modal-overlay hidden" id="modal-egg-choice">
+    <div class="pixel-box" style="border-color:var(--amber-gold);">
+      <div class="modal-title" style="color:var(--text-gold);">⚡ 網絡傳輸方式彩蛋！</div>
+      <div style="font-size:15px; color:#f0fdf4; line-height:1.5;">
+        網絡傳輸方式彩蛋！你想選擇哪種傳輸方式？
+      </div>
+      <div style="display:flex; gap:12px; margin-top:8px;">
+        <button class="pixel-btn" id="btn-egg-wired" style="flex:1; padding:12px 10px; font-size:16px;">
+          🔗 有線網絡
+        </button>
+        <button class="pixel-btn accent" id="btn-egg-wireless" style="flex:1; padding:12px 10px; font-size:16px;">
+          📶 無線網絡
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Easter Egg Quiz Modal -->
+  <div class="modal-overlay hidden" id="modal-egg-quiz">
+    <div class="pixel-box">
+      <div class="modal-title" id="egg-quiz-title">傳輸方式認證題</div>
+      <div class="quiz-q" id="egg-quiz-question">題目載入中...</div>
+      <div class="quiz-options" id="egg-quiz-options"></div>
+      <div class="quiz-feedback" id="egg-quiz-feedback">請選擇正確選項以啟用傳輸效果。</div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="pixel-btn secondary hidden" id="btn-egg-quiz-retry">再試一次</button>
+        <button class="pixel-btn hidden" id="btn-egg-quiz-confirm">開始彩蛋迷宮</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stage Knowledge Summary Modal -->
+  <div class="modal-overlay hidden" id="modal-summary">
+    <div class="pixel-box">
+      <div class="modal-title" id="summary-title" style="color:var(--bright-moss);">路由成功！關卡完成</div>
+      <div class="summary-card" id="summary-content">重點回顧載入中...</div>
+      <div style="font-size:14px; color:var(--text-gold);" id="summary-score-gain">關卡得分：+350</div>
+      <button class="pixel-btn accent" id="btn-summary-next" style="align-self:flex-end;">
+        前往下一關 ▶
+      </button>
+    </div>
+  </div>
+
+  <!-- Notice / Hint Modal -->
+  <div class="modal-overlay hidden" id="modal-notice">
+    <div class="pixel-box">
+      <div class="modal-title" id="notice-title">提示</div>
+      <div style="font-size:14.5px; line-height:1.55; color:#cbd5e1;" id="notice-body">內容</div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="pixel-btn secondary hidden" id="btn-notice-cancel">取消</button>
+        <button class="pixel-btn" id="btn-notice-close" style="font-size:14px; padding:8px 18px;">
+          明白了
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   PREVENT UNWANTED SAFARI BEHAVIORS ON IPAD
+========================================================================= */
+// Prevent pull-to-refresh & whole document bouncing
+document.addEventListener('touchmove', function(e) {
+  // Allow scrolling only inside naturally scrollable modal or inventory boxes
+  let target = e.target;
+  let canScroll = false;
+  while (target && target !== document.body) {
+    if (target.classList && (target.classList.contains('inventory-pool') || target.classList.contains('pixel-box') || target.classList.contains('slots-container') || target.id === 'screen-ending')) {
+      canScroll = true;
+      break;
+    }
+    target = target.parentElement;
+  }
+  if (!canScroll) {
+    e.preventDefault();
+  }
+}, { passive: false });
+
+/* =========================================================================
+   STAGES DEFINITION (HK Secondary Curriculum)
+========================================================================= */
+const STAGES = [
+  // 關卡 1: 家用路由器
+  {
+    stageNum: 1,
+    name: "家中電腦連接互聯網",
+    difficultyLabel: "難度：入門",
+    scaleHint: "規模：11×9 ｜ 提示：分岔極少",
+    desc: "情境：家中電腦需透過網絡線材連接互聯網。請在設備庫辨識並配置負責連接不同網絡並轉送數據的核心網絡實體設備。",
+    timeLimit: 25,
+    hint: "要將家中的內部網絡連接到外部廣域網（互聯網），需要一部具備路由功能的網絡設備。",
+    summary: `<b>中學 DSE 核心考點：</b><br>
+    • <b>家用路由器 (Router)：</b>主要功能是連接兩個或以上不同網絡（如家居內部 LAN 與外部互聯網 WAN），並根據 IP 位址尋找路徑轉送數據封包。<br>
+    • 數據封包在跨網絡傳輸時，路由器是決策路由與封包轉發的關鍵節點。`,
+    slots: [
+      { id: "s1", labelText: "網絡核心設備", subText: "放置所需連網設備" }
+    ],
+    solution: ["dev_router"],
+    devices: [
+      {
+        id: "dev_router",
+        name: "家用路由器",
+        desc: "連接不同網絡並按 IP 位址轉送資料",
+        icon: "router",
+        locked: true,
+        quiz: {
+          q: "家用路由器的主要功能是甚麼？",
+          options: [
+            "A 只供藍牙耳機配對",
+            "B 連接不同網絡並轉送數據",
+            "C 專門傳送光學訊號",
+            "D 取代電腦的硬碟儲存"
+          ],
+          ans: 1, // B
+          expl: "家用路由器連接內部局域網 (LAN) 與外部互聯網 (WAN)，根據 IP 位址路由封包。"
+        }
+      }
+    ]
+  },
+
+  // 關卡 2: 電腦室 LAN
+  {
+    stageNum: 2,
+    name: "電腦室建立 LAN",
+    difficultyLabel: "難度：普通",
+    scaleHint: "規模：15×11 ｜ 提示：簡單判斷，少數死路",
+    desc: "情境：電腦室內的電腦組需要透過網絡線材連接在同一個局部區域網絡（LAN）互相通訊。請於實體設備庫選擇合適的終端與網絡交換或集中設備。",
+    timeLimit: 30,
+    hint: "要讓同一個局部區域網絡（LAN）內的多部電腦高效率互傳資料，核心設備應使用交換器（或傳統集線器）。",
+    summary: `<b>中學 DSE 核心考點：</b><br>
+    • <b>交換器 (Switch)：</b>連接局部區域網絡內的裝置，記錄 MAC 位址並定向將資料轉送到目的地連接埠，能大幅減少封包碰撞。<br>
+    • <b>集線器 (Hub)：</b>收到資料後會向所有連接埠廣播，容易產生封包碰撞。<br>
+    • <b>終端電腦與交換設備：</b>構成局域網的基本骨幹節點。`,
+    slots: [
+      { id: "s1", labelText: "終端工作站", subText: "發送與接收資料設備" },
+      { id: "s2", labelText: "局域核心交換設備", subText: "集中管理 LAN 內部通訊" }
+    ],
+    solution: ["dev_pc_group", "dev_switch"],
+    alternativeSolutions: [
+      ["dev_pc_group", "dev_hub"]
+    ],
+    devices: [
+      {
+        id: "dev_pc_group",
+        name: "電腦室電腦組",
+        desc: "發送與接收資料的終端電腦設備",
+        icon: "pc",
+        locked: false,
+        quiz: null
+      },
+      {
+        id: "dev_switch",
+        name: "交換器 (Switch)",
+        desc: "連接 LAN 內裝置並按 MAC 位址轉送資料",
+        icon: "switch",
+        locked: true,
+        quiz: {
+          q: "交換器 (Switch) 主要用來做甚麼？",
+          options: [
+            "A 將數碼訊號轉成電話模擬音訊",
+            "B 提供全球 GPS 衛星定位",
+            "C 連接局部區域網絡內的裝置並轉送資料",
+            "D 用作電腦室空調控制"
+          ],
+          ans: 2, // C
+          expl: "交換器工作在數據鏈路層，能根據 MAC 位址定向轉發封包到目的地埠。"
+        }
+      },
+      {
+        id: "dev_hub",
+        name: "集線器 (Hub)",
+        desc: "把收到的資料向所有連接的裝置廣播轉發",
+        icon: "hub",
+        locked: true,
+        quiz: {
+          q: "集線器 (Hub) 收到資料後通常會怎樣處理？",
+          options: [
+            "A 向所有連接埠廣播",
+            "B 根據 IP 位址選擇最佳路徑",
+            "C 將資料加密後儲存於雲端",
+            "D 僅傳送給已認證的藍牙裝置"
+          ],
+          ans: 0, // A
+          expl: "集線器工作在物理層，無過濾能力，會將訊號盲目廣播至所有連接埠。"
+        }
+      },
+      {
+        id: "dev_bridge_trap",
+        name: "橋接器 (Bridge)",
+        desc: "連接兩個局部網絡並按 MAC 位址篩選資料",
+        icon: "bridge",
+        locked: true,
+        quiz: {
+          q: "橋接器 (Bridge) 的核心功能是甚麼？",
+          options: [
+            "A 連接滑鼠與鍵盤",
+            "B 將光訊號轉換成聲音",
+            "C 只提供無線 Wi-Fi 熱點",
+            "D 連接兩個局部網絡網段並按 MAC 位址處理資料"
+          ],
+          ans: 3, // D
+          expl: "橋接器主要用於分割或連接兩個局域網段，根據 MAC 位址進行資料轉發或過濾。"
+        }
+      },
+      {
+        id: "dev_modem_trap",
+        name: "數據機 (Modem)",
+        desc: "在 ISP 與本地數碼訊號之間進行調制轉換",
+        icon: "modem",
+        locked: true,
+        quiz: {
+          q: "數據機 (Modem) 的主要作用是甚麼？",
+          options: [
+            "A 充當局域網多端口集線器",
+            "B 在 ISP 傳輸訊號與本地數碼訊號之間互相調制轉換",
+            "C 儲存並備份所有學生檔案",
+            "D 提供微波發射功能"
+          ],
+          ans: 1, // B
+          expl: "數據機負責調制 (Modulate) 與解調 (Demodulate)，在廣域傳輸媒介與本地數碼設備間轉換訊號。"
+        }
+      }
+    ]
+  },
+
+  // 關卡 3: 走廊長距訊號延長
+  {
+    stageNum: 3,
+    name: "走廊延長網絡訊號",
+    difficultyLabel: "難度：進階",
+    scaleHint: "規模：19×13 ｜ 提示：路線較長，注意死路",
+    desc: "情境：走廊兩端相距過遠，訊號產生嚴重衰減。請從實體網絡設備庫選出具備重新產生與放大訊號功能的設備，以延長通訊傳輸距離。",
+    timeLimit: 35,
+    hint: "電氣訊號傳輸過遠會減弱，需要安裝專門「放大與重新產生訊號」的實體中繼設備。",
+    summary: `<b>中學 DSE 核心考點：</b><br>
+    • <b>轉發器／中繼器 (Repeater)：</b>接收並放大衰減的數碼訊號，使其整形再生，突破雙絞線等實體媒介的長度極限。<br>
+    • <b>排除辨析：</b>藍牙限短距離、數據機用於調制解調、衛星用於超遠空天廣域覆蓋，都不符合走廊內部有線訊號再生。`,
+    slots: [
+      { id: "s1", labelText: "訊號延長設備", subText: "接收並重新產生訊號的網絡硬件" }
+    ],
+    solution: ["dev_repeater"],
+    devices: [
+      {
+        id: "dev_repeater",
+        name: "轉發器／中繼器",
+        desc: "接收並重新產生訊號，以延長網絡傳輸距離",
+        icon: "repeater",
+        locked: true,
+        quiz: {
+          q: "轉發器／中繼器 (Repeater) 的主要用途是甚麼？",
+          options: [
+            "A 分配全球獨立網域名稱",
+            "B 連接不同網絡的 IP 路由",
+            "C 限制所有電腦連線權限",
+            "D 接收並重新產生訊號，以延長傳輸距離"
+          ],
+          ans: 3, // D
+          expl: "轉發器工作在物理層，負責將衰減變形的訊號放大再生，延長有效傳輸距離。"
+        }
+      },
+      {
+        id: "dev_bridge",
+        name: "橋接器 (Bridge)",
+        desc: "連接兩個局部網絡並按 MAC 位址篩選／轉發資料",
+        icon: "bridge",
+        locked: true,
+        quiz: {
+          q: "橋接器主要按哪種位址過濾或轉送網絡封包？",
+          options: [
+            "A 郵遞區號",
+            "B MAC 位址",
+            "C 處理器序號",
+            "D 藍牙 PIN 碼"
+          ],
+          ans: 1, // B
+          expl: "橋接器工作在數據鏈路層，根據實體 MAC 位址轉發或過濾封包。"
+        }
+      },
+      {
+        id: "dev_bt_trap",
+        name: "藍牙收發器",
+        desc: "個人局域短距離無線連線設備",
+        icon: "bluetooth",
+        locked: true,
+        quiz: {
+          q: "藍牙 (Bluetooth) 技術的主要通訊範圍通常約為多少？",
+          options: [
+            "A 短距離（通常 10 米內）",
+            "B 跨洲跨洋 10,000 公里",
+            "C 全球高空覆蓋",
+            "D 地球與火星之間"
+          ],
+          ans: 0, // A
+          expl: "藍牙專為個人區域網絡 (PAN) 設計，傳輸距離通常在 10 米以內。"
+        }
+      },
+      {
+        id: "dev_satellite_trap",
+        name: "衛星地面接收終端",
+        desc: "偏遠高空廣域微波通訊設備",
+        icon: "satellite",
+        locked: true,
+        quiz: {
+          q: "人造衛星通訊相較於校園地面網絡，最大的特性是甚麼？",
+          options: [
+            "A 延遲時間必定等於零",
+            "B 成本比普通網絡設備低廉百倍",
+            "C 覆蓋廣泛偏遠無地面基建的極大區域",
+            "D 完全不受太空天氣與大氣干擾"
+          ],
+          ans: 2, // C
+          expl: "衛星通訊優點在於無遠弗屆的極大覆蓋面，但延遲與硬體建置成本較高。"
+        }
+      }
+    ]
+  },
+
+  // 關卡 4: 兩座建築物的微波連接
+  {
+    stageNum: 4,
+    name: "兩座建築物的微波連接",
+    difficultyLabel: "難度：挑戰",
+    scaleHint: "規模：23×15 ｜ 提示：多重分岔與曲折節點",
+    desc: "情境：學校兩座相距較遠且位置固定的校舍，需要建立兩端直線視線無線通訊。請挑選兩端校舍的路由設備，並配置合適的定向無線通訊硬件。",
+    timeLimit: 40,
+    hint: "兩棟建築物之間相距甚遠且能互相通視（Line-of-Sight），最合適的定向無線通訊是微波通訊設備。",
+    summary: `<b>中學 DSE 核心考點：</b><br>
+    • <b>微波通訊 (Microwave)：</b>極適合相距較遠但能保持直線視線（Line-of-Sight）的固定建築物之間，傳輸速率高且免除挖地鋪線的高昂成本。<br>
+    • <b>路由器配合：</b>建築物兩端分別由路由器負責網段路徑決策，微波收發器充當大樓間的高速無線傳輸骨幹。`,
+    slots: [
+      { id: "s1", labelText: "校舍 A 網關設備", subText: "負責 A 座網絡轉送" },
+      { id: "s2", labelText: "定向無線骨幹硬件", subText: "跨校舍視距無線通訊" },
+      { id: "s3", labelText: "校舍 B 網關設備", subText: "負責 B 座網絡轉送" }
+    ],
+    solution: ["dev_router_a", "dev_microwave", "dev_router_b"],
+    devices: [
+      {
+        id: "dev_router_a",
+        name: "大樓 A 核心路由器",
+        desc: "負責大樓 A 網絡路由轉送",
+        icon: "router",
+        locked: true,
+        quiz: {
+          q: "路由器在網絡通訊模型中主要依據甚麼位址決定路由？",
+          options: [
+            "A 螢幕解像度",
+            "B 硬件出廠序號",
+            "C 網站密碼",
+            "D IP 位址"
+          ],
+          ans: 3, // D
+          expl: "路由器工作在網絡層 (Network Layer)，根據 IP 位址尋找封包路徑並進行跨網轉送。"
+        }
+      },
+      {
+        id: "dev_microwave",
+        name: "微波通訊收發設備",
+        desc: "提供固定建築物間直線視線的高速無線連接",
+        icon: "dish",
+        locked: true,
+        quiz: {
+          q: "微波通訊 (Microwave) 最適合應用於下列哪種情境？",
+          options: [
+            "A 手機與無線耳機的近身配對",
+            "B 單一主機板內部的晶片溝通",
+            "C 兩座固定建築物之間維持直線視線的高速無線通訊",
+            "D 深海潛水艇通訊"
+          ],
+          ans: 2, // C
+          expl: "微波通訊屬視距 (Line-of-Sight) 直線高頻傳輸，非常適合固定建築物之間的跨空域連接。"
+        }
+      },
+      {
+        id: "dev_router_b",
+        name: "大樓 B 核心路由器",
+        desc: "負責大樓 B 網絡路由轉送",
+        icon: "router",
+        locked: false,
+        quiz: null
+      },
+      {
+        id: "dev_bt_node4",
+        name: "藍牙發射器",
+        desc: "短距離個人周邊裝置連接配件",
+        icon: "bluetooth",
+        locked: true,
+        quiz: {
+          q: "藍牙 (Bluetooth) 主要最適合甚麼用途？",
+          options: [
+            "A 短距離連接手機、滑鼠與耳機等周邊設備",
+            "B 連接相距數公里的兩座校園大樓",
+            "C 取代長途海底光纜",
+            "D 連接不同國家的骨幹網絡"
+          ],
+          ans: 0, // A
+          expl: "藍牙功率低、覆蓋小（約 10 米），只適合個人隨身周邊近距離連線。"
+        }
+      },
+      {
+        id: "dev_modem_trap4",
+        name: "電話線數據機",
+        desc: "傳統電話雙絞線模擬訊號調制轉換設備",
+        icon: "modem",
+        locked: true,
+        quiz: {
+          q: "為何電話線數據機不適合作為跨大樓高速無線骨幹？",
+          options: [
+            "A 因為它需要使用火箭發射",
+            "B 因為它依賴電話銅線且頻寬低，無法進行大樓間視距無線傳輸",
+            "C 因為數據機只能在零下 100 度運作",
+            "D 因為數據機完全無法處理數碼資料"
+          ],
+          ans: 1, // B
+          expl: "傳統電話線數據機依賴實體模擬電話線路且速度受限，無法提供跨大樓高速空中通訊。"
+        }
+      }
+    ]
+  }
+];
+
+/* =========================================================================
+   STAGE 3 EASTER EGG QUIZ DEFINITIONS
+========================================================================= */
+const EASTER_EGG_QUIZZES = {
+  wireless: {
+    q: "以下哪一項是無線網絡的特點？",
+    options: [
+      "A. 必須使用光纖電纜連接",
+      "B. 不需要實體網絡電纜，透過無線訊號傳輸資料",
+      "C. 只能連接兩台電腦",
+      "D. 傳輸距離永遠不受限制"
+    ],
+    ans: 1, // B
+    expl: "無線網絡使用電磁波（如微波、射頻）傳輸資料，不需鋪設實體網絡線路。"
+  },
+  wired: {
+    q: "以下哪一項是有線光纖傳輸相較於傳統無線的顯著優勢？",
+    options: [
+      "A. 設備無需連接電源",
+      "B. 完全無法進行跨海傳送",
+      "C. 高頻寬、傳輸速度快且不易受外界電磁干擾",
+      "D. 線材能隨意打死結而絕不影響訊號"
+    ],
+    ans: 2, // C
+    expl: "光纖以光脈衝在玻璃纖維中傳輸，具備極高頻寬且對電磁干擾具免疫力。"
+  }
+};
+
+/* =========================================================================
+   PROGRESSIVE MAZE MAPS (0=Path, 1=Wall, 2=Start, 3=Exit)
+========================================================================= */
+const MAZE_MAPS = [
+  // Stage 1 (11 cols x 9 rows): 入門
+  [
+    [1,1,1,1,1,1,1,1,1,1,1],
+    [1,2,0,0,0,1,0,0,0,0,1],
+    [1,1,1,1,0,1,0,1,1,0,1],
+    [1,0,0,0,0,0,0,1,0,0,1],
+    [1,0,1,1,1,1,1,1,0,1,1],
+    [1,0,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,0,1,1,0,1],
+    [1,0,0,0,0,0,0,1,0,3,1],
+    [1,1,1,1,1,1,1,1,1,1,1]
+  ],
+
+  // Stage 2 (15 cols x 11 rows): 普通
+  [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,2,0,0,0,1,0,0,0,0,0,1,0,0,1],
+    [1,1,1,1,0,1,0,1,1,1,0,1,0,1,1],
+    [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+    [1,0,1,1,1,1,0,1,0,1,1,1,1,0,1],
+    [1,0,1,0,0,0,0,1,0,1,0,0,0,0,1],
+    [1,0,1,0,1,1,1,1,0,1,0,1,1,1,1],
+    [1,0,0,0,1,0,0,0,0,0,0,1,0,0,1],
+    [1,1,1,0,1,0,1,1,1,1,0,1,0,1,1],
+    [1,0,0,0,0,0,1,0,0,0,0,0,0,3,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+  ],
+
+  // Stage 3 (19 cols x 13 rows): 進階
+  [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,2,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,1],
+    [1,1,1,0,1,0,1,1,1,0,1,0,1,1,1,0,1,0,1],
+    [1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,1],
+    [1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1],
+    [1,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,1],
+    [1,1,1,1,1,0,1,0,1,0,1,1,1,0,1,0,1,1,1],
+    [1,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,1],
+    [1,0,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1],
+    [1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,1],
+    [1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1],
+    [1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,3,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+  ],
+
+  // Stage 4 (23 cols x 15 rows): 挑戰
+  [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,2,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,1],
+    [1,1,1,0,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1,0,1,0,1],
+    [1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,1],
+    [1,0,1,1,1,1,1,0,1,1,1,1,1,1,1,0,1,0,1,1,1,0,1],
+    [1,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,1,0,1,0,0,0,1],
+    [1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1,0,1,1,1],
+    [1,0,0,0,1,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,1],
+    [1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1],
+    [1,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,1],
+    [1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,0,1,1,1,0,1,0,1],
+    [1,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,1],
+    [1,0,1,0,1,1,1,1,1,1,1,1,1,0,1,1,1,0,1,0,1,0,1],
+    [1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,3,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+  ]
+];
+
+/* =========================================================================
+   GAME STATE
+========================================================================= */
+const state = {
+  currentStageIndex: 0,
+  score: 0,
+  installedSlots: {},
+  selectedDeviceId: null,
+  activeQuizDevice: null,
+  isCorrectAssembly: false,
+
+  // Easter Egg in Stage 3
+  eggRolled: false,
+  eggTriggered: false,
+  eggChoice: null, // "wired" | "wireless" | null
+  eggQuizPassed: false,
+  eggQuizBonusAwarded: false,
+
+  // Speed multiplier & wall-pass
+  speedMultiplier: 1.0,
+  allowWallPass: false,
+
+  inMaze: false,
+  mazeTimer: null,
+  badAssemblyInterval: null,
+  remainingSeconds: 0,
+  playerPos: { x: 1, y: 1 },
+  exitPos: { x: 0, y: 0 },
+  currentMazeGrid: null,
+  mazeTileSize: 32,
+  mazeOffsetX: 0,
+  mazeOffsetY: 0,
+  toastTimeout: null,
+
+  // Continuous movement loop for D-Pad
+  dpadLoopTimer: null,
+  activeDirection: null,
+  lastMoveTimestamp: 0
+};
+
+// UI DOM references
+const hudLevel = document.getElementById("hud-level");
+const hudScore = document.getElementById("hud-score");
+const screenIntro = document.getElementById("screen-intro");
+const screenBuilder = document.getElementById("screen-builder");
+const screenMaze = document.getElementById("screen-maze");
+const screenEnding = document.getElementById("screen-ending");
+
+const stageTitle = document.getElementById("stage-title");
+const stageDesc = document.getElementById("stage-desc");
+const slotsArea = document.getElementById("slotsArea");
+const inventoryArea = document.getElementById("inventoryArea");
+const wireVisual = document.getElementById("wireVisual");
+const buildFeedback = document.getElementById("buildFeedbackText");
+const devIndicator = document.getElementById("selected-device-indicator");
+
+// Maze UI
+const mazeCanvas = document.getElementById("mazeCanvas");
+const mctx = mazeCanvas.getContext("2d");
+const mazeStageName = document.getElementById("maze-stage-name");
+const mazeDifficultyTag = document.getElementById("maze-difficulty-tag");
+const mazeScaleTag = document.getElementById("maze-scale-tag");
+const mazeModeTag = document.getElementById("maze-mode-tag");
+const mazeStatusTag = document.getElementById("maze-status-tag");
+const mazeTimerEl = document.getElementById("maze-timer");
+const mazeToast = document.getElementById("maze-toast");
+
+// Modals
+const modalQuiz = document.getElementById("modal-quiz");
+const quizDeviceTitle = document.getElementById("quiz-device-title");
+const quizQuestion = document.getElementById("quiz-question");
+const quizOptionsBox = document.getElementById("quiz-options-container");
+const quizFeedback = document.getElementById("quiz-feedback");
+const btnQuizRetry = document.getElementById("btn-quiz-retry");
+const btnQuizConfirm = document.getElementById("btn-quiz-confirm");
+
+// Egg Choice & Quiz Modals
+const modalEggChoice = document.getElementById("modal-egg-choice");
+const btnEggWired = document.getElementById("btn-egg-wired");
+const btnEggWireless = document.getElementById("btn-egg-wireless");
+
+const modalEggQuiz = document.getElementById("modal-egg-quiz");
+const eggQuizTitle = document.getElementById("egg-quiz-title");
+const eggQuizQuestion = document.getElementById("egg-quiz-question");
+const eggQuizOptions = document.getElementById("egg-quiz-options");
+const eggQuizFeedback = document.getElementById("egg-quiz-feedback");
+const btnEggQuizRetry = document.getElementById("btn-egg-quiz-retry");
+const btnEggQuizConfirm = document.getElementById("btn-egg-quiz-confirm");
+
+const modalSummary = document.getElementById("modal-summary");
+const summaryTitle = document.getElementById("summary-title");
+const summaryContent = document.getElementById("summary-content");
+const summaryScoreGain = document.getElementById("summary-score-gain");
+
+const modalNotice = document.getElementById("modal-notice");
+const noticeTitle = document.getElementById("notice-title");
+const noticeBody = document.getElementById("notice-body");
+const btnNoticeClose = document.getElementById("btn-notice-close");
+const btnNoticeCancel = document.getElementById("btn-notice-cancel");
+
+// Drag Ghost
+const dragGhost = document.getElementById("drag-ghost");
+const dragGhostIcon = document.getElementById("drag-ghost-icon");
+const dragGhostName = document.getElementById("drag-ghost-name");
+
+/* =========================================================================
+   INTRO ANIMATION
+========================================================================= */
+const introCanvas = document.getElementById("introCanvas");
+const ictx = introCanvas.getContext("2d");
+let introPackets = [];
+
+function initIntroAnimation() {
+  for (let i = 0; i < 28; i++) {
+    introPackets.push({
+      x: Math.random() * introCanvas.width,
+      y: Math.random() * introCanvas.height,
+      size: Math.random() * 3 + 1,
+      speed: Math.random() * 1.4 + 0.6,
+      color: Math.random() > 0.5 ? "#4ade80" : "#f59e0b"
+    });
+  }
+
+  function renderIntro() {
+    ictx.fillStyle = "#09120c";
+    ictx.fillRect(0, 0, introCanvas.width, introCanvas.height);
+
+    ictx.strokeStyle = "#14261b";
+    ictx.lineWidth = 1;
+    for (let x = 0; x < introCanvas.width; x += 20) {
+      ictx.beginPath(); ictx.moveTo(x, 0); ictx.lineTo(x, introCanvas.height); ictx.stroke();
+    }
+    for (let y = 0; y < introCanvas.height; y += 20) {
+      ictx.beginPath(); ictx.moveTo(0, y); ictx.lineTo(introCanvas.width, y); ictx.stroke();
+    }
+
+    introPackets.forEach(p => {
+      p.x += p.speed;
+      if (p.x > introCanvas.width) p.x = 0;
+      ictx.fillStyle = p.color;
+      ictx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
+    });
+
+    drawPixelPC(ictx, 40, 30);
+    drawPixelRouter(ictx, 170, 30);
+    drawPixelAntenna(ictx, 290, 30);
+
+    ictx.strokeStyle = "#4ade80";
+    ictx.lineWidth = 2;
+    ictx.setLineDash([4, 4]);
+    ictx.beginPath();
+    ictx.moveTo(75, 50); ictx.lineTo(170, 50);
+    ictx.moveTo(210, 50); ictx.lineTo(290, 50);
+    ictx.stroke();
+    ictx.setLineDash([]);
+
+    if (!screenIntro.classList.contains("hidden")) {
+      requestAnimationFrame(renderIntro);
+    }
+  }
+  requestAnimationFrame(renderIntro);
+
+  const loadBar = document.getElementById("loadBar");
+  let progress = 0;
+  const loadTimer = setInterval(() => {
+    progress += Math.floor(Math.random() * 14) + 8;
+    if (progress >= 100) {
+      progress = 100;
+      clearInterval(loadTimer);
+      document.getElementById("loading-box").classList.add("hidden");
+      document.getElementById("btn-enter").classList.remove("hidden");
+    }
+    loadBar.style.width = progress + "%";
+  }, 60);
+}
+
+function drawPixelPC(ctx, x, y) {
+  ctx.fillStyle = "#1e3a29";
+  ctx.fillRect(x, y, 32, 40);
+  ctx.fillStyle = "#4ade80";
+  ctx.fillRect(x + 4, y + 8, 24, 4);
+  ctx.fillRect(x + 4, y + 18, 24, 4);
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(x + 6, y + 28, 4, 4);
+  ctx.fillStyle = "#22c55e";
+  ctx.fillRect(x + 14, y + 28, 4, 4);
+}
+function drawPixelRouter(ctx, x, y) {
+  ctx.fillStyle = "#16281e";
+  ctx.fillRect(x, y + 16, 40, 20);
+  ctx.fillStyle = "#648a73";
+  ctx.fillRect(x + 6, y + 2, 4, 14);
+  ctx.fillRect(x + 30, y + 2, 4, 14);
+  ctx.fillStyle = "#4ade80";
+  ctx.fillRect(x + 8, y + 24, 4, 4);
+  ctx.fillRect(x + 16, y + 24, 4, 4);
+  ctx.fillRect(x + 24, y + 24, 4, 4);
+}
+function drawPixelAntenna(ctx, x, y) {
+  ctx.fillStyle = "#1b3d2b";
+  ctx.fillRect(x + 10, y + 12, 20, 26);
+  ctx.fillStyle = "#f59e0b";
+  ctx.fillRect(x + 16, y + 2, 8, 10);
+  ctx.fillStyle = "#4ade80";
+  ctx.fillRect(x + 14, y + 20, 12, 4);
+}
+
+/* =========================================================================
+   SVG PIXEL ICONS (Physical Devices Only)
+========================================================================= */
+function getDeviceSvg(type) {
+  switch(type) {
+    case "pc":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="2" width="12" height="9" fill="#1b4d36" stroke="#4ade80" stroke-width="1"/>
+        <rect x="4" y="4" width="8" height="5" fill="#2d6a4f" />
+        <rect x="7" y="11" width="2" height="2" fill="#52796f" />
+        <rect x="4" y="13" width="8" height="1" fill="#84a98c" />
+      </svg>`;
+    case "router":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="8" width="12" height="6" fill="#16281e" stroke="#4ade80" stroke-width="1"/>
+        <rect x="4" y="2" width="2" height="6" fill="#f59e0b" />
+        <rect x="10" y="2" width="2" height="6" fill="#f59e0b" />
+        <circle cx="5" cy="11" r="1" fill="#4ade80" />
+        <circle cx="8" cy="11" r="1" fill="#4ade80" />
+        <circle cx="11" cy="11" r="1" fill="#a3e635" />
+      </svg>`;
+    case "switch":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <rect x="1" y="4" width="14" height="8" fill="#1b3d2b" stroke="#34d399" stroke-width="1"/>
+        <rect x="3" y="6" width="2" height="2" fill="#4ade80" />
+        <rect x="6" y="6" width="2" height="2" fill="#4ade80" />
+        <rect x="9" y="6" width="2" height="2" fill="#4ade80" />
+        <rect x="12" y="6" width="2" height="2" fill="#f59e0b" />
+        <path d="M3 10H13" stroke="#52796f" stroke-width="1"/>
+      </svg>`;
+    case "hub":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="5" width="12" height="6" fill="#182c20" stroke="#f59e0b" stroke-width="1"/>
+        <circle cx="4" cy="8" r="1" fill="#f59e0b"/>
+        <circle cx="7" cy="8" r="1" fill="#f59e0b"/>
+        <circle cx="10" cy="8" r="1" fill="#f59e0b"/>
+        <circle cx="13" cy="8" r="1" fill="#f59e0b"/>
+      </svg>`;
+    case "bridge":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="3" width="12" height="10" fill="#1e3a2b" stroke="#86efac" stroke-width="1"/>
+        <path d="M4 6H12M4 10H12M8 4V12" stroke="#f59e0b" stroke-width="1.2"/>
+      </svg>`;
+    case "repeater":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <rect x="3" y="4" width="10" height="8" fill="#11271b" stroke="#4ade80" stroke-width="1"/>
+        <path d="M5 8L8 5V7H11V9H8V11L5 8Z" fill="#a3e635"/>
+      </svg>`;
+    case "dish":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <path d="M4 12C4 7 9 4 12 6" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+        <path d="M8 9L12 13M10 13H14" stroke="#f59e0b" stroke-width="1.5"/>
+      </svg>`;
+    case "bluetooth":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <path d="M8 2V14L11 11L5 5L11 5L8 2Z" stroke="#34d399" stroke-width="1.5" fill="none"/>
+      </svg>`;
+    case "modem":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <rect x="4" y="2" width="8" height="12" fill="#16291e" stroke="#4ade80" stroke-width="1"/>
+        <circle cx="8" cy="5" r="1" fill="#4ade80"/>
+        <circle cx="8" cy="8" r="1" fill="#4ade80"/>
+        <circle cx="8" cy="11" r="1" fill="#f59e0b"/>
+      </svg>`;
+    case "satellite":
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="none">
+        <rect x="6" y="6" width="4" height="4" fill="#e2e8f0"/>
+        <rect x="1" y="6" width="4" height="4" fill="#1b4d36" stroke="#4ade80"/>
+        <rect x="11" y="6" width="4" height="4" fill="#1b4d36" stroke="#4ade80"/>
+        <path d="M8 2V6M8 10V14" stroke="#f59e0b" stroke-width="1.5"/>
+      </svg>`;
+    default:
+      return `<svg class="p-icon" width="36" height="36" viewBox="0 0 16 16" fill="#4ade80"><rect x="3" y="3" width="10" height="10"/></svg>`;
+  }
+}
+
+/* =========================================================================
+   STAGE BUILDER LOGIC (with Dual Mode: Click-to-Place + Touch Drag)
+========================================================================= */
+function updateHUD() {
+  hudLevel.textContent = `關卡：${state.currentStageIndex + 1} / 4`;
+  hudScore.textContent = `總分：${state.score}`;
+}
+
+function loadStage(index) {
+  state.currentStageIndex = index;
+  state.installedSlots = {};
+  state.selectedDeviceId = null;
+  state.isCorrectAssembly = false;
+  devIndicator.textContent = "未選擇設備";
+
+  // Check Easter Egg trigger on Stage 3 (once only)
+  if (index === 2 && !state.eggRolled) {
+    state.eggRolled = true;
+    if (Math.random() < 0.20) {
+      state.eggTriggered = true;
+    } else {
+      state.eggTriggered = false;
+    }
+  }
+
+  const stage = STAGES[index];
+  stageTitle.textContent = `第 ${stage.stageNum} 關〈${stage.name}〉`;
+  stageDesc.textContent = stage.desc;
+
+  if (index === 0) {
+    buildFeedback.textContent = "請點擊「家用路由器」回答測驗，解鎖後放入組裝插槽。";
+  } else {
+    buildFeedback.textContent = "點擊設備解鎖；可單指拖放至上方插槽，或點擊選中後放入。";
+  }
+  buildFeedback.style.color = "#cbd5e1";
+
+  wireVisual.className = "cable-wire";
+
+  renderSlots(stage);
+  renderInventory(stage);
+  updateHUD();
+
+  showScreen("screen-builder");
+
+  // If Stage 3 egg was triggered and not yet chosen, show the egg prompt
+  if (index === 2 && state.eggTriggered && !state.eggChoice) {
+    modalEggChoice.classList.remove("hidden");
+  }
+}
+
+function renderSlots(stage) {
+  slotsArea.innerHTML = `<div class="cable-wire" id="wireVisual"></div>`;
+  stage.slots.forEach((slot, idx) => {
+    const slotEl = document.createElement("div");
+    slotEl.className = "slot-node";
+    slotEl.dataset.slotIndex = idx;
+
+    slotEl.innerHTML = `
+      <div style="font-size:11px; color:#4ade80; font-weight:bold;">[ 插槽 ${idx + 1} ]</div>
+      <div class="slot-title-text">${slot.labelText}</div>
+      <div class="slot-sub-text">${slot.subText}</div>
+      <div class="installed-device-view" style="margin-top:4px;"></div>
+    `;
+
+    // Click to install or remove
+    slotEl.addEventListener("click", () => handleSlotClick(idx));
+    slotsArea.appendChild(slotEl);
+  });
+}
+
+function renderInventory(stage) {
+  inventoryArea.innerHTML = "";
+  stage.devices.forEach(dev => {
+    const card = document.createElement("div");
+    card.className = "device-card";
+    card.id = `card-${dev.id}`;
+    if (dev.locked) card.classList.add("locked");
+
+    const isInstalled = Object.values(state.installedSlots).includes(dev.id);
+    if (isInstalled) card.classList.add("placed");
+
+    card.innerHTML = `
+      <div class="device-icon">${getDeviceSvg(dev.icon)}</div>
+      <div class="device-name">${dev.name}</div>
+      <div class="device-desc-mini">${dev.desc}</div>
+      ${dev.locked ? `<div class="lock-badge">🔒 認證</div>` : ""}
+    `;
+
+    // Click handler for standard selection
+    card.addEventListener("click", () => handleDeviceCardClick(dev));
+
+    // Pointer/Touch Drag for iPad
+    attachDragHandlers(card, dev);
+
+    inventoryArea.appendChild(card);
+  });
+}
+
+function attachDragHandlers(cardEl, dev) {
+  let isDragging = false;
+  let startX = 0;
+  let startY = 0;
+  let hasMoved = false;
+
+  const onPointerDown = (e) => {
+    if (dev.locked || Object.values(state.installedSlots).includes(dev.id)) return;
+    isDragging = true;
+    hasMoved = false;
+    startX = e.clientX || (e.touches && e.touches[0].clientX);
+    startY = e.clientY || (e.touches && e.touches[0].clientY);
+
+    // Prepare ghost
+    dragGhostIcon.innerHTML = getDeviceSvg(dev.icon);
+    dragGhostName.textContent = dev.name;
+    dragGhost.style.left = `${startX}px`;
+    dragGhost.style.top = `${startY}px`;
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("touchmove", onPointerMove, { passive: false });
+    window.addEventListener("touchend", onPointerUp);
+  };
+
+  const onPointerMove = (e) => {
+    if (!isDragging) return;
+    const currentX = e.clientX || (e.touches && e.touches[0].clientX);
+    const currentY = e.clientY || (e.touches && e.touches[0].clientY);
+
+    if (Math.abs(currentX - startX) > 8 || Math.abs(currentY - startY) > 8) {
+      hasMoved = true;
+      dragGhost.style.display = "flex";
+      dragGhost.style.left = `${currentX}px`;
+      dragGhost.style.top = `${currentY}px`;
+
+      // Visual highlight slot under finger
+      highlightSlotUnderPoint(currentX, currentY);
+    }
+  };
+
+  const onPointerUp = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    dragGhost.style.display = "none";
+
+    const endX = e.clientX || (e.changedTouches && e.changedTouches[0].clientX);
+    const endY = e.clientY || (e.changedTouches && e.changedTouches[0].clientY);
+
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerUp);
+    window.removeEventListener("touchmove", onPointerMove);
+    window.removeEventListener("touchend", onPointerUp);
+
+    clearSlotHoverHighlights();
+
+    if (hasMoved) {
+      // Find if released over a slot
+      const targetSlotIdx = getSlotIndexAtPoint(endX, endY);
+      if (targetSlotIdx !== null) {
+        state.installedSlots[targetSlotIdx] = dev.id;
+        state.selectedDeviceId = null;
+        devIndicator.textContent = "未選擇設備";
+        clearCardHighlights();
+        renderSlotsContent();
+        renderInventory(STAGES[state.currentStageIndex]);
+        validateAssemblyRealtime();
+      }
+    }
+  };
+
+  cardEl.addEventListener("pointerdown", onPointerDown);
+  cardEl.addEventListener("touchstart", onPointerDown, { passive: true });
+}
+
+function highlightSlotUnderPoint(x, y) {
+  clearSlotHoverHighlights();
+  const idx = getSlotIndexAtPoint(x, y);
+  if (idx !== null) {
+    const slotNodes = slotsArea.querySelectorAll(".slot-node");
+    if (slotNodes[idx]) slotNodes[idx].classList.add("slot-hover");
+  }
+}
+
+function clearSlotHoverHighlights() {
+  slotsArea.querySelectorAll(".slot-node").forEach(s => s.classList.remove("slot-hover"));
+}
+
+function getSlotIndexAtPoint(x, y) {
+  const slotNodes = slotsArea.querySelectorAll(".slot-node");
+  for (let i = 0; i < slotNodes.length; i++) {
+    const rect = slotNodes[i].getBoundingClientRect();
+    if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+      return i;
+    }
+  }
+  return null;
+}
+
+function handleDeviceCardClick(dev) {
+  if (dev.locked) {
+    openQuizModal(dev);
+    return;
+  }
+
+  if (Object.values(state.installedSlots).includes(dev.id)) {
+    return;
+  }
+
+  if (state.selectedDeviceId === dev.id) {
+    state.selectedDeviceId = null;
+    devIndicator.textContent = "未選擇設備";
+    clearCardHighlights();
+  } else {
+    state.selectedDeviceId = dev.id;
+    devIndicator.textContent = `已選中：${dev.name}（請點擊上方插槽放入）`;
+    clearCardHighlights();
+    const el = document.getElementById(`card-${dev.id}`);
+    if (el) el.classList.add("selected");
+  }
+}
+
+function clearCardHighlights() {
+  document.querySelectorAll(".device-card").forEach(c => c.classList.remove("selected"));
+}
+
+function handleSlotClick(slotIdx) {
+  if (!state.selectedDeviceId) {
+    // If slot has item, clicking it removes item back to pool
+    if (state.installedSlots[slotIdx]) {
+      delete state.installedSlots[slotIdx];
+      renderSlotsContent();
+      renderInventory(STAGES[state.currentStageIndex]);
+      validateAssemblyRealtime();
+    }
+    return;
+  }
+
+  // Put selected device into this slot
+  state.installedSlots[slotIdx] = state.selectedDeviceId;
+  state.selectedDeviceId = null;
+  devIndicator.textContent = "未選擇設備";
+  clearCardHighlights();
+
+  renderSlotsContent();
+  renderInventory(STAGES[state.currentStageIndex]);
+  validateAssemblyRealtime();
+}
+
+function renderSlotsContent() {
+  const stage = STAGES[state.currentStageIndex];
+  const slotElements = slotsArea.querySelectorAll(".slot-node");
+
+  slotElements.forEach((el, idx) => {
+    const devId = state.installedSlots[idx];
+    const devView = el.querySelector(".installed-device-view");
+    if (devId) {
+      const devObj = stage.devices.find(d => d.id === devId);
+      el.classList.add("filled");
+      devView.innerHTML = `
+        <div style="font-size:12px; color:#4ade80; font-weight:bold;">${devObj ? devObj.name : devId}</div>
+      `;
+    } else {
+      el.classList.remove("filled");
+      devView.innerHTML = "";
+    }
+  });
+}
+
+function validateAssemblyRealtime() {
+  const stage = STAGES[state.currentStageIndex];
+  const totalSlots = stage.slots.length;
+  const installedCount = Object.keys(state.installedSlots).length;
+  const wire = document.getElementById("wireVisual");
+
+  if (installedCount < totalSlots) {
+    wire.className = "cable-wire";
+    buildFeedback.textContent = `組裝進度：${installedCount} / ${totalSlots} 件設備`;
+    buildFeedback.style.color = "#cbd5e1";
+    state.isCorrectAssembly = false;
+    return;
+  }
+
+  let isCorrect = true;
+  for (let i = 0; i < totalSlots; i++) {
+    if (state.installedSlots[i] !== stage.solution[i]) {
+      isCorrect = false;
+      break;
+    }
+  }
+
+  if (!isCorrect && stage.alternativeSolutions) {
+    for (const alt of stage.alternativeSolutions) {
+      let altMatch = true;
+      for (let i = 0; i < totalSlots; i++) {
+        if (state.installedSlots[i] !== alt[i]) {
+          altMatch = false;
+          break;
+        }
+      }
+      if (altMatch) {
+        isCorrect = true;
+        break;
+      }
+    }
+  }
+
+  state.isCorrectAssembly = isCorrect;
+
+  if (isCorrect) {
+    wire.className = "cable-wire active-valid";
+    buildFeedback.textContent = "✓ 拓撲與設備配置正確！網絡連線已暢通，請按「開始路由」。";
+    buildFeedback.style.color = "var(--bright-moss)";
+  } else {
+    wire.className = "cable-wire active-invalid";
+    buildFeedback.textContent = "⚠ 這個位置未能建立合理連線（線路閃爍橙紅，仍可開始路由）。";
+    buildFeedback.style.color = "#f87171";
+  }
+}
+
+/* =========================================================================
+   QUIZ SYSTEM (Device Certification)
+========================================================================= */
+function openQuizModal(dev) {
+  state.activeQuizDevice = dev;
+  quizDeviceTitle.textContent = `【設備認證】${dev.name}`;
+  quizQuestion.textContent = dev.quiz.q;
+  quizFeedback.className = "quiz-feedback";
+  quizFeedback.textContent = "請點選正確的答案選項以解除鎖定：";
+  btnQuizRetry.classList.add("hidden");
+  btnQuizConfirm.classList.add("hidden");
+
+  quizOptionsBox.innerHTML = "";
+  dev.quiz.options.forEach((optText, optIdx) => {
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.textContent = optText;
+    btn.addEventListener("click", () => handleQuizOptionSelect(optIdx, btn));
+    quizOptionsBox.appendChild(btn);
+  });
+
+  modalQuiz.classList.remove("hidden");
+}
+
+function handleQuizOptionSelect(selectedIndex, buttonEl) {
+  const dev = state.activeQuizDevice;
+  const allBtns = quizOptionsBox.querySelectorAll(".opt-btn");
+  allBtns.forEach(b => b.disabled = true);
+
+  if (selectedIndex === dev.quiz.ans) {
+    buttonEl.classList.add("correct");
+    quizFeedback.className = "quiz-feedback success";
+    quizFeedback.innerHTML = `<b>回答正確！(+100分)</b><br>${dev.quiz.expl}`;
+    state.score += 100;
+    updateHUD();
+
+    dev.locked = false;
+    btnQuizConfirm.classList.remove("hidden");
+    btnQuizConfirm.onclick = () => {
+      modalQuiz.classList.add("hidden");
+      renderInventory(STAGES[state.currentStageIndex]);
+    };
+  } else {
+    buttonEl.classList.add("wrong");
+    quizFeedback.className = "quiz-feedback error";
+    quizFeedback.innerHTML = `<b>答案不正確：</b>${dev.quiz.expl}`;
+    btnQuizRetry.classList.remove("hidden");
+    btnQuizRetry.onclick = () => {
+      allBtns.forEach(b => {
+        b.disabled = false;
+        b.classList.remove("wrong");
+      });
+      quizFeedback.className = "quiz-feedback";
+      quizFeedback.textContent = "請再次嘗試選擇正確選項：";
+      btnQuizRetry.classList.add("hidden");
+    };
+  }
+}
+
+/* =========================================================================
+   EASTER EGG SELECTION & QUIZ LOGIC
+========================================================================= */
+btnEggWired.addEventListener("click", () => {
+  state.eggChoice = "wired";
+  modalEggChoice.classList.add("hidden");
+  openEggQuizModal("wired");
+});
+
+btnEggWireless.addEventListener("click", () => {
+  state.eggChoice = "wireless";
+  modalEggChoice.classList.add("hidden");
+  openEggQuizModal("wireless");
+});
+
+function openEggQuizModal(type) {
+  const quizData = EASTER_EGG_QUIZZES[type];
+  eggQuizTitle.textContent = type === "wireless" ? "【彩蛋認證】無線網絡特性" : "【彩蛋認證】有線光纖特性";
+  eggQuizQuestion.textContent = quizData.q;
+  eggQuizFeedback.className = "quiz-feedback";
+  eggQuizFeedback.textContent = "請選擇正確選項以啟用傳輸效果：";
+  btnEggQuizRetry.classList.add("hidden");
+  btnEggQuizConfirm.classList.add("hidden");
+
+  eggQuizOptions.innerHTML = "";
+  quizData.options.forEach((optText, optIdx) => {
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.textContent = optText;
+    btn.addEventListener("click", () => handleEggQuizOptionSelect(optIdx, btn, quizData));
+    eggQuizOptions.appendChild(btn);
+  });
+
+  modalEggQuiz.classList.remove("hidden");
+}
+
+function handleEggQuizOptionSelect(selectedIndex, buttonEl, quizData) {
+  const allBtns = eggQuizOptions.querySelectorAll(".opt-btn");
+  allBtns.forEach(b => b.disabled = true);
+
+  if (selectedIndex === quizData.ans) {
+    buttonEl.classList.add("correct");
+    eggQuizFeedback.className = "quiz-feedback success";
+    
+    if (!state.eggQuizBonusAwarded) {
+      state.score += 100;
+      state.eggQuizBonusAwarded = true;
+      updateHUD();
+      eggQuizFeedback.innerHTML = `<b>回答正確！(+100分)</b><br>${quizData.expl}`;
+    } else {
+      eggQuizFeedback.innerHTML = `<b>回答正確！</b><br>${quizData.expl}`;
+    }
+
+    state.eggQuizPassed = true;
+    btnEggQuizConfirm.classList.remove("hidden");
+    btnEggQuizConfirm.onclick = () => {
+      modalEggQuiz.classList.add("hidden");
+      startMaze();
+    };
+  } else {
+    buttonEl.classList.add("wrong");
+    eggQuizFeedback.className = "quiz-feedback error";
+    eggQuizFeedback.innerHTML = `<b>答案不正確：</b>請回想網絡傳輸特性，再試一次！`;
+    btnEggQuizRetry.classList.remove("hidden");
+    btnEggQuizRetry.onclick = () => {
+      allBtns.forEach(b => {
+        b.disabled = false;
+        b.classList.remove("wrong");
+      });
+      eggQuizFeedback.className = "quiz-feedback";
+      eggQuizFeedback.textContent = "請再次嘗試選擇正確選項：";
+      btnEggQuizRetry.classList.add("hidden");
+    };
+  }
+}
+
+/* =========================================================================
+   MAZE ENGINE & LOGIC (Responsive Scaling for iPad)
+========================================================================= */
+function resizeMazeCanvas() {
+  if (!state.inMaze || !state.currentMazeGrid) return;
+
+  const wrap = document.getElementById("maze-canvas-wrap");
+  const wrapRect = wrap.getBoundingClientRect();
+  const maxW = Math.max(280, wrapRect.width || 460);
+  const maxH = Math.max(220, wrapRect.height || 360);
+
+  const cols = state.currentMazeGrid[0].length;
+  const rows = state.currentMazeGrid.length;
+
+  const sizeW = Math.floor(maxW / cols);
+  const sizeH = Math.floor(maxH / rows);
+  state.mazeTileSize = Math.max(16, Math.min(sizeW, sizeH, 38));
+
+  mazeCanvas.width = cols * state.mazeTileSize;
+  mazeCanvas.height = rows * state.mazeTileSize;
+  state.mazeOffsetX = 0;
+  state.mazeOffsetY = 0;
+}
+
+function startMaze() {
+  const stage = STAGES[state.currentStageIndex];
+  state.inMaze = true;
+  mazeToast.classList.add("hidden");
+
+  // Keep full maze grid unchanged (Exit 3 stays visibly present on map)
+  const baseMap = MAZE_MAPS[state.currentStageIndex];
+  state.currentMazeGrid = baseMap.map(row => [...row]);
+
+  mazeStageName.textContent = `第 ${stage.stageNum} 關〈${stage.name}〉迷宮`;
+  mazeDifficultyTag.textContent = stage.difficultyLabel;
+  mazeScaleTag.textContent = stage.scaleHint;
+
+  // Clear timers
+  if (state.mazeTimer) clearInterval(state.mazeTimer);
+  if (state.badAssemblyInterval) clearInterval(state.badAssemblyInterval);
+  stopDpadLoop();
+
+  mazeStatusTag.textContent = "路由狀態：待確認";
+  mazeStatusTag.style.color = "var(--text-gold)";
+
+  // Easter Egg effects check (Only active if Stage 3 & eggTriggered & eggQuizPassed)
+  if (state.currentStageIndex === 2 && state.eggTriggered && state.eggQuizPassed) {
+    mazeModeTag.classList.remove("hidden");
+    if (state.eggChoice === "wireless") {
+      mazeModeTag.textContent = "傳輸模式：無線網絡";
+      state.allowWallPass = true;
+      state.speedMultiplier = 1.0;
+    } else if (state.eggChoice === "wired") {
+      mazeModeTag.textContent = "傳輸模式：有線網絡／光纖高速模式";
+      state.allowWallPass = false;
+      state.speedMultiplier = 1.5;
+    }
+  } else {
+    mazeModeTag.classList.add("hidden");
+    state.allowWallPass = false;
+    state.speedMultiplier = 1.0;
+  }
+
+  // Locate Start and Exit coordinates
+  for (let r = 0; r < state.currentMazeGrid.length; r++) {
+    for (let c = 0; c < state.currentMazeGrid[r].length; c++) {
+      if (state.currentMazeGrid[r][c] === 2) {
+        state.playerPos = { x: c, y: r };
+      }
+      if (state.currentMazeGrid[r][c] === 3) {
+        state.exitPos = { x: c, y: r };
+      }
+    }
+  }
+
+  showScreen("screen-maze");
+  resizeMazeCanvas();
+  renderMaze();
+
+  const isConsideredValid = state.isCorrectAssembly || (state.currentStageIndex === 2 && state.eggTriggered && state.eggQuizPassed);
+
+  if (isConsideredValid) {
+    state.remainingSeconds = stage.timeLimit;
+    mazeTimerEl.textContent = `剩餘時間：${state.remainingSeconds} 秒`;
+
+    state.mazeTimer = setInterval(() => {
+      state.remainingSeconds--;
+      mazeTimerEl.textContent = `剩餘時間：${state.remainingSeconds} 秒`;
+      if (state.remainingSeconds <= 0) {
+        clearInterval(state.mazeTimer);
+        handleMazeTimeout();
+      }
+    }, 1000);
+  } else {
+    state.remainingSeconds = 10;
+    mazeTimerEl.textContent = `線路探索：${state.remainingSeconds} 秒`;
+
+    state.badAssemblyInterval = setInterval(() => {
+      state.remainingSeconds--;
+      if (state.remainingSeconds > 0) {
+        mazeTimerEl.textContent = `線路探索：${state.remainingSeconds} 秒`;
+      } else {
+        clearInterval(state.badAssemblyInterval);
+        mazeTimerEl.textContent = `線路探索：0 秒`;
+        handleBadAssemblyTimeout();
+      }
+    }, 1000);
+  }
+}
+
+function handleBadAssemblyTimeout() {
+  if (!state.inMaze) return;
+  state.inMaze = false;
+  stopDpadLoop();
+  mazeStatusTag.textContent = "路由狀態：中斷失敗";
+  mazeStatusTag.style.color = "var(--alert-red)";
+
+  showNoticeModalWithCustomBtn(
+    "路由中斷警告",
+    "組裝出錯，無法成功路由！數據封包於網絡拓撲中迷失，未能打通目標通訊節點。",
+    "重新組裝",
+    () => {
+      showScreen("screen-builder");
+    }
+  );
+}
+
+function triggerBlockedExitFeedback() {
+  mazeStatusTag.textContent = "路由狀態：出口無法通過";
+  mazeStatusTag.style.color = "var(--alert-red)";
+
+  mazeToast.textContent = "出口沒有回應……請檢查網絡組裝";
+  mazeToast.classList.remove("hidden");
+
+  if (state.toastTimeout) clearTimeout(state.toastTimeout);
+  state.toastTimeout = setTimeout(() => {
+    mazeToast.classList.add("hidden");
+  }, 1600);
+}
+
+function renderMaze() {
+  if (!state.inMaze) return;
+
+  mctx.fillStyle = "#050806";
+  mctx.fillRect(0, 0, mazeCanvas.width, mazeCanvas.height);
+
+  const grid = state.currentMazeGrid;
+  const ts = state.mazeTileSize;
+  const offX = state.mazeOffsetX;
+  const offY = state.mazeOffsetY;
+  const timeNow = Date.now();
+
+  const isEggWired = (state.currentStageIndex === 2 && state.eggTriggered && state.eggQuizPassed && state.eggChoice === "wired");
+
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
+      const tile = grid[r][c];
+      const px = offX + (c * ts);
+      const py = offY + (r * ts);
+
+      if (tile === 1) {
+        // Wall
+        mctx.fillStyle = "#12251a";
+        mctx.fillRect(px, py, ts, ts);
+        mctx.strokeStyle = "#1d3e2b";
+        mctx.lineWidth = 1;
+        mctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+
+        mctx.fillStyle = "#0d1c13";
+        mctx.fillRect(px + 2, py + 2, Math.max(2, ts / 3), Math.max(2, ts / 4));
+      } else if (tile === 2) {
+        // Start Station
+        mctx.fillStyle = "rgba(74, 222, 128, 0.22)";
+        mctx.fillRect(px, py, ts, ts);
+        mctx.strokeStyle = "#4ade80";
+        mctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        mctx.fillStyle = "#4ade80";
+        mctx.font = `bold ${Math.max(10, Math.floor(ts * 0.42))}px monospace`;
+        mctx.textAlign = "center";
+        mctx.textBaseline = "middle";
+        mctx.fillText("起點", px + (ts / 2), py + (ts / 2));
+      } else if (tile === 3) {
+        // Exit Gateway
+        const pulse = Math.sin(timeNow / 180) * 0.2 + 0.35;
+        mctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
+        mctx.fillRect(px, py, ts, ts);
+        mctx.strokeStyle = "#22c55e";
+        mctx.lineWidth = 2;
+        mctx.strokeRect(px + 1, py + 1, ts - 2, ts - 2);
+        mctx.fillStyle = "#fcd34d";
+        mctx.font = `bold ${Math.max(10, Math.floor(ts * 0.42))}px monospace`;
+        mctx.textAlign = "center";
+        mctx.textBaseline = "middle";
+        mctx.fillText("出口", px + (ts / 2), py + (ts / 2));
+      } else {
+        // Walkable Path
+        mctx.fillStyle = "#0c1611";
+        mctx.fillRect(px, py, ts, ts);
+        mctx.strokeStyle = "#152a1e";
+        mctx.strokeRect(px, py, ts, ts);
+
+        mctx.fillStyle = "#1e3d2a";
+        const dotSize = Math.max(2, Math.floor(ts / 8));
+        mctx.fillRect(px + Math.floor((ts - dotSize) / 2), py + Math.floor((ts - dotSize) / 2), dotSize, dotSize);
+      }
+    }
+  }
+
+  // Draw Player Avatar
+  const px = offX + (state.playerPos.x * ts);
+  const py = offY + (state.playerPos.y * ts);
+  const pad = Math.max(2, Math.floor(ts * 0.15));
+  const pSize = ts - (pad * 2);
+
+  // If wired mode egg is active: Render distinct gentle amber-gold/soft green glow aura
+  if (isEggWired) {
+    mctx.save();
+    const glowRadius = Math.floor(ts * 0.7);
+    const radGrd = mctx.createRadialGradient(
+      px + (ts / 2), py + (ts / 2), 4,
+      px + (ts / 2), py + (ts / 2), glowRadius
+    );
+    radGrd.addColorStop(0, "rgba(245, 158, 11, 0.45)");
+    radGrd.addColorStop(0.5, "rgba(134, 239, 172, 0.25)");
+    radGrd.addColorStop(1, "rgba(74, 222, 128, 0)");
+    mctx.fillStyle = radGrd;
+    mctx.beginPath();
+    mctx.arc(px + (ts / 2), py + (ts / 2), glowRadius, 0, Math.PI * 2);
+    mctx.fill();
+    mctx.restore();
+  }
+
+  mctx.fillStyle = "#f59e0b";
+  mctx.fillRect(px + pad, py + pad, pSize, pSize);
+  mctx.fillStyle = "#fff";
+  const eyeSize = Math.max(2, Math.floor(pSize * 0.22));
+  mctx.fillRect(px + pad + Math.floor(pSize * 0.2), py + pad + Math.floor(pSize * 0.2), eyeSize, eyeSize);
+  mctx.fillRect(px + pad + Math.floor(pSize * 0.58), py + pad + Math.floor(pSize * 0.2), eyeSize, eyeSize);
+  mctx.fillStyle = "#000";
+  mctx.fillRect(px + pad + Math.floor(pSize * 0.28), py + pad + Math.floor(pSize * 0.28), Math.max(1, Math.floor(eyeSize / 2)), Math.max(1, Math.floor(eyeSize / 2)));
+  mctx.fillRect(px + pad + Math.floor(pSize * 0.66), py + pad + Math.floor(pSize * 0.28), Math.max(1, Math.floor(eyeSize / 2)), Math.max(1, Math.floor(eyeSize / 2)));
+
+  if (state.inMaze) {
+    requestAnimationFrame(renderMaze);
+  }
+}
+
+function movePlayer(dx, dy) {
+  if (!state.inMaze) return;
+
+  const grid = state.currentMazeGrid;
+  const isEggActive = (state.currentStageIndex === 2 && state.eggTriggered && state.eggQuizPassed);
+
+  let steps = 1;
+  if (isEggActive && state.eggChoice === "wired") {
+    if (Math.random() < 0.5) steps = 2;
+  }
+
+  for (let s = 0; s < steps; s++) {
+    const nx = state.playerPos.x + dx;
+    const ny = state.playerPos.y + dy;
+
+    if (ny < 0 || ny >= grid.length || nx < 0 || nx >= grid[0].length) break;
+
+    // Wall collision
+    if (grid[ny][nx] === 1) {
+      if (isEggActive && state.eggChoice === "wireless") {
+        // Can pass through walls!
+      } else {
+        break;
+      }
+    }
+
+    if (grid[ny][nx] === 3) {
+      const canExit = state.isCorrectAssembly || isEggActive;
+
+      if (canExit) {
+        state.playerPos.x = nx;
+        state.playerPos.y = ny;
+        mazeStatusTag.textContent = "路由狀態：路由成功";
+        mazeStatusTag.style.color = "var(--bright-moss)";
+        handleMazeSuccess();
+        return;
+      } else {
+        triggerBlockedExitFeedback();
+        return;
+      }
+    }
+
+    state.playerPos.x = nx;
+    state.playerPos.y = ny;
+  }
+}
+
+function handleMazeSuccess() {
+  state.inMaze = false;
+  stopDpadLoop();
+  if (state.mazeTimer) clearInterval(state.mazeTimer);
+  if (state.badAssemblyInterval) clearInterval(state.badAssemblyInterval);
+
+  const bonusPoints = 250 + (state.remainingSeconds * 5);
+  state.score += bonusPoints;
+  updateHUD();
+
+  const isEggActive = (state.currentStageIndex === 2 && state.eggTriggered && state.eggQuizPassed);
+
+  if (isEggActive) {
+    const noticeText = state.eggChoice === "wireless" ? "無線訊號暢通！" : "光纖高速連接成功！";
+    showNoticeModalWithCustomBtn(
+      "彩蛋傳輸完成！",
+      `${noticeText}<br>探險封包已順利跨越網絡拓撲節點，完成中學網絡實戰！`,
+      "查看探險總結",
+      () => {
+        openEndingScreen();
+      }
+    );
+    return;
+  }
+
+  const stage = STAGES[state.currentStageIndex];
+  summaryTitle.textContent = `🎉 路由成功！第 ${stage.stageNum} 關完成`;
+  summaryContent.innerHTML = stage.summary;
+  summaryScoreGain.innerHTML = `走出迷宮：+250 分<br>剩餘時間獎勵：${state.remainingSeconds} 秒 × 5 = +${state.remainingSeconds * 5} 分<br><b>本關加分總計：+${bonusPoints}</b>`;
+
+  btnQuizConfirm.classList.add("hidden");
+  modalSummary.classList.remove("hidden");
+}
+
+function handleMazeTimeout() {
+  state.inMaze = false;
+  stopDpadLoop();
+  mazeStatusTag.textContent = "路由狀態：連線逾時";
+  mazeStatusTag.style.color = "var(--alert-red)";
+
+  showNoticeModal(
+    "訊號逾時中斷",
+    "封包未能於限定時間內送達目的地。請再次嘗試本關路由迷宮（已認證解鎖的設備內容完全保留）。",
+    () => {
+      startMaze();
+    }
+  );
+}
+
+/* =========================================================================
+   D-PAD CONTINUOUS TOUCH LOGIC (For iPad Thumbs)
+========================================================================= */
+function bindDpadButton(btnId, dx, dy) {
+  const el = document.getElementById(btnId);
+  if (!el) return;
+
+  const startMove = (e) => {
+    e.preventDefault();
+    if (!state.inMaze) return;
+    el.classList.add("pressed");
+    state.activeDirection = { dx, dy };
+    movePlayer(dx, dy); // instant first step
+    state.lastMoveTimestamp = Date.now();
+
+    if (state.dpadLoopTimer) clearInterval(state.dpadLoopTimer);
+    // Continuous repeat loop with initial debounce (160ms repeat)
+    state.dpadLoopTimer = setInterval(() => {
+      if (state.inMaze && state.activeDirection) {
+        movePlayer(state.activeDirection.dx, state.activeDirection.dy);
+      }
+    }, 160);
+  };
+
+  const endMove = (e) => {
+    e.preventDefault();
+    el.classList.remove("pressed");
+    stopDpadLoop();
+  };
+
+  el.addEventListener("pointerdown", startMove);
+  el.addEventListener("pointerup", endMove);
+  el.addEventListener("pointerleave", endMove);
+  el.addEventListener("pointercancel", endMove);
+
+  el.addEventListener("touchstart", startMove, { passive: false });
+  el.addEventListener("touchend", endMove, { passive: false });
+  el.addEventListener("touchcancel", endMove, { passive: false });
+}
+
+function stopDpadLoop() {
+  state.activeDirection = null;
+  if (state.dpadLoopTimer) {
+    clearInterval(state.dpadLoopTimer);
+    state.dpadLoopTimer = null;
+  }
+}
+
+bindDpadButton("dpad-up", 0, -1);
+bindDpadButton("dpad-down", 0, 1);
+bindDpadButton("dpad-left", -1, 0);
+bindDpadButton("dpad-right", 1, 0);
+
+/* =========================================================================
+   LOTTERY & ENDING
+========================================================================= */
+function openEndingScreen() {
+  showScreen("screen-ending");
+  document.getElementById("end-final-score").textContent = `最終總分：${state.score}`;
+  document.getElementById("lottery-letter").textContent = "?";
+  document.getElementById("gift-claim-text").textContent = "點擊下方按鈕揭曉！";
+  document.getElementById("btn-draw-lottery").disabled = false;
+
+  const highScoreNotice = document.getElementById("high-score-notice");
+  const probTableContainer = document.getElementById("prob-table-container");
+  const probTableNote = document.getElementById("prob-table-note");
+
+  if (state.score > 2500) {
+    highScoreNotice.classList.remove("hidden");
+    probTableContainer.innerHTML = `
+      <span class="prob-chip" style="color:var(--text-gold); border-color:var(--amber-gold);">A: 4.8% (+1.5%)</span>
+      <span class="prob-chip" style="color:var(--text-gold); border-color:var(--amber-gold);">B: 7.7% (+1.5%)</span>
+      <span class="prob-chip" style="color:var(--text-gold); border-color:var(--amber-gold);">C: 11.0% (+1.5%)</span>
+      <span class="prob-chip">D: 9.6%</span>
+      <span class="prob-chip">E: 14.4%</span>
+      <span class="prob-chip">F: 19.1%</span>
+      <span class="prob-chip">G: 33.4%</span>
+    `;
+    probTableNote.innerHTML = `（總計 100% 隨機權重抽樣 ｜ <span style="color:var(--moss-green);">已套用高分加成</span>）`;
+  } else {
+    highScoreNotice.classList.add("hidden");
+    probTableContainer.innerHTML = `
+      <span class="prob-chip">A: 3.5%</span>
+      <span class="prob-chip">B: 6.5%</span>
+      <span class="prob-chip">C: 10%</span>
+      <span class="prob-chip">D: 10%</span>
+      <span class="prob-chip">E: 15%</span>
+      <span class="prob-chip">F: 20%</span>
+      <span class="prob-chip">G: 35%</span>
+    `;
+    probTableNote.innerHTML = `（總計 100% 隨機權重抽樣）`;
+  }
+}
+
+function drawWeightedLetter() {
+  const isHighScore = state.score > 2500;
+  let weights;
+  if (isHighScore) {
+    const unnormalized = { A: 5.0, B: 8.0, C: 11.5, D: 10.0, E: 15.0, F: 20.0, G: 35.0 };
+    const totalSum = 104.5;
+    weights = {
+      A: (unnormalized.A / totalSum) * 100,
+      B: (unnormalized.B / totalSum) * 100,
+      C: (unnormalized.C / totalSum) * 100,
+      D: (unnormalized.D / totalSum) * 100,
+      E: (unnormalized.E / totalSum) * 100,
+      F: (unnormalized.F / totalSum) * 100,
+      G: (unnormalized.G / totalSum) * 100
+    };
+  } else {
+    weights = {
+      A: 3.5,
+      B: 6.5,
+      C: 10.0,
+      D: 10.0,
+      E: 15.0,
+      F: 20.0,
+      G: 35.0
+    };
+  }
+
+  const rand = Math.random() * 100;
+  let letter = 'G';
+  let acc = 0;
+
+  acc += weights.A;
+  if (rand < acc) {
+    letter = 'A';
+  } else {
+    acc += weights.B;
+    if (rand < acc) {
+      letter = 'B';
+    } else {
+      acc += weights.C;
+      if (rand < acc) {
+        letter = 'C';
+      } else {
+        acc += weights.D;
+        if (rand < acc) {
+          letter = 'D';
+        } else {
+          acc += weights.E;
+          if (rand < acc) {
+            letter = 'E';
+          } else {
+            acc += weights.F;
+            if (rand < acc) {
+              letter = 'F';
+            } else {
+              letter = 'G';
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const displayBox = document.getElementById("lottery-letter");
+  const letters = ['A','B','C','D','E','F','G'];
+  let count = 0;
+  document.getElementById("btn-draw-lottery").disabled = true;
+
+  const anim = setInterval(() => {
+    displayBox.textContent = letters[count % letters.length];
+    count++;
+    if (count > 18) {
+      clearInterval(anim);
+      displayBox.textContent = letter;
+      document.getElementById("gift-claim-text").innerHTML = `本次字母：<span style="color:var(--text-gold); font-size:26px;">${letter}</span><br>可以找哈地換禮物！`;
+    }
+  }, 70);
+}
+
+/* =========================================================================
+   UI & NAVIGATION HELPERS
+========================================================================= */
+function showScreen(screenId) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
+  document.getElementById(screenId).classList.remove("hidden");
+}
+
+function showNoticeModal(title, text, onClose) {
+  noticeTitle.textContent = title;
+  noticeBody.textContent = text;
+  btnNoticeClose.textContent = "明白了";
+  btnNoticeCancel.classList.add("hidden");
+  modalNotice.classList.remove("hidden");
+
+  const newBtn = btnNoticeClose.cloneNode(true);
+  btnNoticeClose.parentNode.replaceChild(newBtn, btnNoticeClose);
+
+  newBtn.addEventListener("click", () => {
+    modalNotice.classList.add("hidden");
+    if (onClose) onClose();
+  });
+}
+
+function showNoticeModalWithCustomBtn(title, text, buttonLabel, onClose) {
+  noticeTitle.textContent = title;
+  noticeBody.innerHTML = text;
+  btnNoticeClose.textContent = buttonLabel;
+  btnNoticeCancel.classList.add("hidden");
+  modalNotice.classList.remove("hidden");
+
+  const newBtn = btnNoticeClose.cloneNode(true);
+  btnNoticeClose.parentNode.replaceChild(newBtn, btnNoticeClose);
+
+  newBtn.addEventListener("click", () => {
+    modalNotice.classList.add("hidden");
+    if (onClose) onClose();
+  });
+}
+
+/* =========================================================================
+   EVENT LISTENERS & BINDINGS
+========================================================================= */
+document.getElementById("btn-enter").addEventListener("click", () => {
+  loadStage(0);
+});
+
+// Hint Button (-25 Points)
+document.getElementById("btn-hint").addEventListener("click", () => {
+  const stage = STAGES[state.currentStageIndex];
+  state.score = Math.max(0, state.score - 25);
+  updateHUD();
+  showNoticeModal("概念提示 (-25分)", stage.hint);
+});
+
+// Reset Assembly
+document.getElementById("btn-reset-assembly").addEventListener("click", () => {
+  state.installedSlots = {};
+  state.selectedDeviceId = null;
+  devIndicator.textContent = "未選擇設備";
+  clearCardHighlights();
+  renderSlotsContent();
+  renderInventory(STAGES[state.currentStageIndex]);
+  validateAssemblyRealtime();
+});
+
+// Start Route
+document.getElementById("btn-start-route").addEventListener("click", () => {
+  if (state.currentStageIndex === 2 && state.eggTriggered && !state.eggQuizPassed) {
+    if (!state.eggChoice) {
+      modalEggChoice.classList.remove("hidden");
+    } else {
+      openEggQuizModal(state.eggChoice);
+    }
+    return;
+  }
+
+  const stage = STAGES[state.currentStageIndex];
+  const placedCount = Object.keys(state.installedSlots).length;
+
+  if (placedCount < stage.slots.length) {
+    showNoticeModal("尚未完整組裝", `請先將所需實體設備放入全部 ${stage.slots.length} 個組裝插槽，再按下開始路由！`);
+    return;
+  }
+
+  startMaze();
+});
+
+// Next Stage Button
+document.getElementById("btn-summary-next").addEventListener("click", () => {
+  modalSummary.classList.add("hidden");
+  if (state.currentStageIndex + 1 < STAGES.length) {
+    loadStage(state.currentStageIndex + 1);
+  } else {
+    openEndingScreen();
+  }
+});
+
+// Keyboard WASD / Arrows
+window.addEventListener("keydown", (e) => {
+  if (!state.inMaze) return;
+  switch (e.key) {
+    case "ArrowUp":
+    case "w":
+    case "W":
+      movePlayer(0, -1);
+      e.preventDefault();
+      break;
+    case "ArrowDown":
+    case "s":
+    case "S":
+      movePlayer(0, 1);
+      e.preventDefault();
+      break;
+    case "ArrowLeft":
+    case "a":
+    case "A":
+      movePlayer(-1, 0);
+      e.preventDefault();
+      break;
+    case "ArrowRight":
+    case "d":
+    case "D":
+      movePlayer(1, 0);
+      e.preventDefault();
+      break;
+  }
+});
+
+// Lottery Draw
+document.getElementById("btn-draw-lottery").addEventListener("click", drawWeightedLetter);
+
+// Play Again
+document.getElementById("btn-play-again").addEventListener("click", () => {
+  state.score = 0;
+  state.eggRolled = false;
+  state.eggTriggered = false;
+  state.eggChoice = null;
+  state.eggQuizPassed = false;
+  state.eggQuizBonusAwarded = false;
+  state.speedMultiplier = 1.0;
+  state.allowWallPass = false;
+
+  STAGES.forEach(st => {
+    st.devices.forEach(dev => {
+      if (dev.quiz) dev.locked = true;
+    });
+  });
+
+  loadStage(0);
+});
+
+// Window resize & orientation change handler: retains state, re-renders maze cleanly
+window.addEventListener("resize", () => {
+  if (state.inMaze) {
+    resizeMazeCanvas();
+    renderMaze();
+  }
+});
+window.addEventListener("orientationchange", () => {
+  setTimeout(() => {
+    if (state.inMaze) {
+      resizeMazeCanvas();
+      renderMaze();
+    }
+  }, 150);
+});
+
+// Initialize on DOM Ready
+window.addEventListener("DOMContentLoaded", () => {
+  initIntroAnimation();
+});
+</script>
+
+</body>
+</html>
